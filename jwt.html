@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Tokens never leave the browser: no fetch/XHR/beacons (connect-src),
+     no images or forms that could carry data out. Decoding is all below. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>jwt</title>
+<link rel="stylesheet" href="/cheatsheet.css">
+<style>
+  textarea {
+    display: block;
+    width: 100%;
+    min-height: 7.5rem;
+    margin-top: 0.25rem;
+    padding: 0.7rem 0.9rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    resize: vertical;
+    word-break: break-all;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px #22d3ee22; }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0; }
+  .actions button {
+    padding: 0.25rem 0.65rem;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font: inherit;
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+  .actions button:hover { color: var(--text); border-color: var(--accent); }
+
+  .hint { font-size: 0.78rem; color: var(--muted); margin: 0 0 0.6rem; }
+  .hint code { font-family: var(--mono); color: var(--text); }
+
+  .status {
+    margin-top: 1.25rem;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    font-family: var(--mono);
+    font-size: 0.9rem;
+  }
+  .status.ok   { border-color: #4ade8066; color: #86efac; }
+  .status.warn { border-color: #fbbf2466; color: #fcd34d; }
+  .status.bad  { border-color: #f8717166; color: #fca5a5; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th, td { text-align: left; vertical-align: top; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 400; font-size: 0.75rem; }
+  td:first-child { font-family: var(--mono); color: var(--accent); white-space: nowrap; }
+  td.value { font-family: var(--mono); overflow-wrap: anywhere; }
+  td.value .sub { display: block; color: var(--muted); font-size: 0.78rem; }
+  td.what { color: var(--muted); }
+  td.value.bad { color: #fca5a5; }
+  td.value.warn { color: #fcd34d; }
+
+  /* Phones: meaning goes under the value instead of in its own column */
+  @media (max-width: 600px) {
+    th.what, td.what { display: none; }
+    td.value .what-sm { display: block; color: var(--muted); font-family: inherit; font-size: 0.75rem; margin-top: 0.15rem; }
+  }
+  .what-sm { display: none; }
+
+  .seg-header  { color: #fb7185; }
+  .seg-payload { color: #c084fc; }
+  .seg-sig     { color: var(--accent); }
+  #parts pre { white-space: pre-wrap; word-break: break-all; }
+
+  @media (pointer: coarse) {
+    textarea { font-size: 16px; }
+    .actions button { padding: 0.4rem 0.8rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <a href="/">← deep space</a>
+  <nav class="sheets"></nav>
+  <h1>jwt</h1>
+  <p>Decode a JSON Web Token and explain its claims. This runs entirely in your browser: the token is never sent anywhere, stored, or put in the URL.</p>
+</header>
+
+<section>
+  <h2>Token</h2>
+  <!-- Spellcheck/grammar extensions can upload what's typed, so they're off -->
+  <textarea id="token" placeholder="eyJhbGciOi…   (a leading &quot;Bearer &quot; is fine)" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" data-lt-active="false" aria-label="JWT"></textarea>
+  <div class="actions">
+    <button type="button" id="example">try an example</button>
+    <button type="button" id="clear">clear</button>
+  </div>
+  <p class="hint">The page blocks all network requests (<code>connect-src 'none'</code>), so even a bug couldn't send the token out. The signature is <strong>not</strong> verified; that needs the key.</p>
+</section>
+
+<div id="result" hidden>
+  <div class="status" id="status"></div>
+
+  <section id="payload-claims">
+    <h2>Payload</h2>
+    <table><thead><tr><th>claim</th><th>value</th><th class="what">meaning</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section id="header-claims">
+    <h2>Header</h2>
+    <table><thead><tr><th>field</th><th>value</th><th class="what">meaning</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section>
+    <h2>Raw</h2>
+    <div id="parts" class="code"><pre></pre></div>
+  </section>
+</div>
+
+</main>
+
+<script src="/cheatsheet.js"></script>
+<script>
+  // Registered (RFC 7519) and common OpenID Connect / OAuth / Azure claims
+  const CLAIMS = {
+    iss: 'Issuer: who created and signed the token',
+    sub: 'Subject: who the token is about, usually a user id',
+    aud: 'Audience: who the token is meant for',
+    exp: 'Expires at',
+    nbf: 'Not valid before',
+    iat: 'Issued at',
+    jti: 'Unique token id, used to stop replays or to revoke it',
+    azp: 'Authorized party: the client the token was issued to',
+    client_id: 'OAuth client the token was issued to',
+    scope: 'OAuth scopes granted',
+    scp: 'OAuth scopes granted',
+    roles: 'Roles granted',
+    groups: 'Groups the subject is in',
+    nonce: 'Value from the login request, ties the token to it',
+    auth_time: 'When the user actually authenticated',
+    acr: 'Authentication context class (how strong the login was)',
+    amr: 'Authentication methods used (pwd, mfa, otp, ...)',
+    sid: 'Session id',
+    at_hash: 'Hash of the access token issued alongside',
+    c_hash: 'Hash of the authorization code issued alongside',
+    cnf: 'Confirmation: key the token is bound to (proof of possession)',
+    act: 'Actor: who is acting on behalf of the subject',
+    name: 'Full name',
+    given_name: 'First name',
+    family_name: 'Last name',
+    preferred_username: 'Username',
+    email: 'Email address',
+    email_verified: 'Whether the issuer verified the email address',
+    phone_number: 'Phone number',
+    locale: 'Preferred language',
+    updated_at: 'When the profile was last changed',
+    tid: 'Azure AD tenant id',
+    oid: 'Azure AD object id of the user',
+    upn: 'User principal name',
+    typ: 'Token type',
+  };
+
+  const HEADER = {
+    alg: 'Signing algorithm',
+    typ: 'Media type of the token, usually JWT',
+    cty: 'Content type of the payload (JWT means a nested token)',
+    kid: 'Key id: which of the issuer\'s keys signed it',
+    jku: 'URL of the JWK set holding the key',
+    jwk: 'The public key, embedded',
+    x5u: 'URL of the X.509 certificate',
+    x5c: 'X.509 certificate chain',
+    x5t: 'SHA-1 thumbprint of the certificate',
+    'x5t#S256': 'SHA-256 thumbprint of the certificate',
+    crit: 'Extensions the receiver must understand',
+    enc: 'Content encryption algorithm (JWE)',
+    zip: 'Compression applied before encryption (JWE)',
+  };
+
+  const ALGS = {
+    HS256: 'HMAC SHA-256, shared secret', HS384: 'HMAC SHA-384, shared secret', HS512: 'HMAC SHA-512, shared secret',
+    RS256: 'RSA PKCS#1 v1.5 SHA-256', RS384: 'RSA PKCS#1 v1.5 SHA-384', RS512: 'RSA PKCS#1 v1.5 SHA-512',
+    PS256: 'RSA-PSS SHA-256', PS384: 'RSA-PSS SHA-384', PS512: 'RSA-PSS SHA-512',
+    ES256: 'ECDSA P-256 SHA-256', ES384: 'ECDSA P-384 SHA-384', ES512: 'ECDSA P-521 SHA-512',
+    EdDSA: 'Ed25519 / Ed448', ES256K: 'ECDSA secp256k1 SHA-256',
+    none: 'unsigned: anyone can make this token',
+  };
+
+  const TIMES = ['exp', 'nbf', 'iat', 'auth_time', 'updated_at'];
+
+  // ─── decoding ───────────────────────────────────────────────────────
+
+  function b64urlBytes(s) {
+    if (!/^[A-Za-z0-9_-]*$/.test(s)) throw new Error('not base64url');
+    const b64 = s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4);
+    return Uint8Array.from(atob(b64), function (c) { return c.charCodeAt(0); });
+  }
+
+  function decodeJson(s, what) {
+    let text;
+    try {
+      text = new TextDecoder('utf-8', { fatal: true }).decode(b64urlBytes(s));
+    } catch (e) {
+      throw new Error('the ' + what + ' is not valid base64url text');
+    }
+    try {
+      return JSON.parse(text);
+    } catch (e) {
+      throw new Error('the ' + what + ' is not JSON: ' + text.slice(0, 80));
+    }
+  }
+
+  // { header, payload, parts, encrypted } or throws with a readable message
+  function parse(raw) {
+    const token = raw.trim().replace(/^bearer\s+/i, '').replace(/\s+/g, '');
+    const parts = token.split('.');
+    if (parts.length === 5) {
+      return { header: decodeJson(parts[0], 'header'), payload: null, parts: parts, encrypted: true };
+    }
+    if (parts.length !== 3) {
+      throw new Error('a JWT has 3 parts separated by dots, this has ' + parts.length);
+    }
+    return { header: decodeJson(parts[0], 'header'), payload: decodeJson(parts[1], 'payload'), parts: parts };
+  }
+
+  // ─── formatting ─────────────────────────────────────────────────────
+
+  const DATE = new Intl.DateTimeFormat('sv-SE', {
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZoneName: 'short',
+  });
+
+  // 5400 -> "1 h 30 min"
+  function duration(secs) {
+    secs = Math.abs(Math.round(secs));
+    if (secs < 60) return secs + ' s';
+    const units = [['d', 86400], ['h', 3600], ['min', 60]];
+    const out = [];
+    for (const [name, size] of units) {
+      if (secs >= size && out.length < 2) {
+        out.push(Math.floor(secs / size) + ' ' + name);
+        secs %= size;
+      } else if (out.length) {
+        break;
+      }
+    }
+    return out.join(' ');
+  }
+
+  const relative = function (secs, now) {
+    return secs > now ? 'in ' + duration(secs - now) : duration(now - secs) + ' ago';
+  };
+
+  const isTime = function (v) { return typeof v === 'number' && v > 0 && v < 1e11; };
+
+  function show(v) {
+    if (typeof v === 'string') return v;
+    if (Array.isArray(v) && v.every(function (x) { return typeof x !== 'object' || x === null; })) return v.join(', ');
+    return JSON.stringify(v);
+  }
+
+  // Table rows for one object: [key, value, sub-line, meaning, class]
+  function rows(obj, meanings, now) {
+    return Object.keys(obj).map(function (key) {
+      const v = obj[key];
+      let value = show(v);
+      let sub = '';
+      let cls = '';
+      let what = meanings[key] || '';
+
+      if (TIMES.includes(key) && isTime(v)) {
+        value = DATE.format(new Date(v * 1000));
+        sub = relative(v, now) + '  ·  ' + v;
+        if (key === 'exp' && v <= now) cls = 'bad';
+        if (key === 'nbf' && v > now) cls = 'warn';
+      } else if (meanings === HEADER && key === 'alg') {
+        what = ALGS[v] ? 'Signing algorithm: ' + ALGS[v] : what;
+        if (String(v).toLowerCase() === 'none') cls = 'bad';
+      } else if (key === 'scope' && typeof v === 'string') {
+        value = v.split(' ').join(', ');
+      }
+      return [key, value, sub, what, cls];
+    });
+  }
+
+  function fillTable(section, data) {
+    const body = section.querySelector('tbody');
+    body.replaceChildren();
+    data.forEach(function (r) {
+      const tr = body.insertRow();
+      tr.insertCell().textContent = r[0];
+
+      const td = tr.insertCell();
+      td.className = 'value' + (r[4] ? ' ' + r[4] : '');
+      td.append(r[1]);
+      if (r[2]) {
+        const s = document.createElement('span');
+        s.className = 'sub';
+        s.textContent = r[2];
+        td.append(s);
+      }
+      if (r[3]) {
+        const s = document.createElement('span');
+        s.className = 'what-sm';
+        s.textContent = r[3];
+        td.append(s);
+      }
+
+      const what = tr.insertCell();
+      what.className = 'what';
+      what.textContent = r[3];
+    });
+    section.hidden = data.length === 0;
+  }
+
+  // One line on whether the token is usable right now
+  function status(t, now) {
+    const p = t.payload;
+    const alg = String(t.header.alg || '?');
+    const bits = [alg];
+    if (t.encrypted) return ['warn', alg + ' · encrypted (JWE): only the header can be read without the key'];
+    if (alg.toLowerCase() === 'none') return ['bad', 'alg "none": the token is unsigned and should never be accepted'];
+
+    if (isTime(p.iat) && isTime(p.exp)) bits.push('lifetime ' + duration(p.exp - p.iat));
+    if (isTime(p.nbf) && p.nbf > now) return ['warn', bits.concat('not valid yet, starts ' + relative(p.nbf, now)).join(' · ')];
+    if (isTime(p.exp) && p.exp <= now) return ['bad', bits.concat('expired ' + relative(p.exp, now)).join(' · ')];
+    if (isTime(p.exp)) return ['ok', bits.concat('valid, expires ' + relative(p.exp, now)).join(' · ')];
+    return ['warn', bits.concat('no exp claim: never expires').join(' · ')];
+  }
+
+  // ─── page ───────────────────────────────────────────────────────────
+
+  const input = document.getElementById('token');
+  const result = document.getElementById('result');
+  const statusEl = document.getElementById('status');
+  const partsPre = document.querySelector('#parts pre');
+
+  function seg(cls, text) {
+    const s = document.createElement('span');
+    s.className = cls;
+    s.textContent = text;
+    return s;
+  }
+
+  function render() {
+    if (!input.value.trim()) {
+      result.hidden = true;
+      return;
+    }
+    result.hidden = false;
+    const now = Date.now() / 1000;
+
+    let t;
+    try {
+      t = parse(input.value);
+    } catch (e) {
+      statusEl.className = 'status bad';
+      statusEl.textContent = e.message;
+      ['payload-claims', 'header-claims'].forEach(function (id) { document.getElementById(id).hidden = true; });
+      partsPre.parentElement.parentElement.hidden = true;
+      return;
+    }
+
+    const st = status(t, now);
+    statusEl.className = 'status ' + st[0];
+    statusEl.textContent = st[1];
+
+    const payloadSection = document.getElementById('payload-claims');
+    if (t.payload && typeof t.payload === 'object') fillTable(payloadSection, rows(t.payload, CLAIMS, now));
+    else payloadSection.hidden = true;
+    fillTable(document.getElementById('header-claims'), rows(t.header, HEADER, now));
+
+    // Decoded parts, coloured like the segments of the token
+    const sig = t.parts[t.parts.length - 1];
+    let sigBytes = 0;
+    try { sigBytes = b64urlBytes(sig).length; } catch (e) { /* shown as-is */ }
+    partsPre.replaceChildren(
+      seg('seg-header', '// header\n' + JSON.stringify(t.header, null, 2)),
+      '\n\n',
+      seg('seg-payload', '// payload\n' + (t.encrypted ? '(encrypted)' : JSON.stringify(t.payload, null, 2))),
+      '\n\n',
+      seg('seg-sig', '// ' + (t.encrypted ? 'auth tag' : 'signature') + ', ' + sigBytes + ' bytes, not verified\n' + sig),
+    );
+    partsPre.parentElement.parentElement.hidden = false;
+  }
+
+  input.addEventListener('input', render);
+
+  // Relative times ("expires in 4 min") stay current
+  setInterval(function () {
+    if (!result.hidden) render();
+  }, 15000);
+
+  // An unsigned-looking example made here, valid for the next hour
+  document.getElementById('example').addEventListener('click', function () {
+    const enc = function (obj) {
+      const bytes = new TextEncoder().encode(JSON.stringify(obj));
+      return btoa(String.fromCharCode.apply(null, bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    };
+    const now = Math.floor(Date.now() / 1000);
+    const sig = btoa(String.fromCharCode.apply(null, crypto.getRandomValues(new Uint8Array(32))))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    input.value = [
+      enc({ alg: 'RS256', typ: 'JWT', kid: 'example-key-1' }),
+      enc({
+        iss: 'https://auth.example.com/', sub: 'user-1234', aud: 'api://example',
+        iat: now - 300, nbf: now - 300, exp: now + 3300, jti: crypto.randomUUID(),
+        scope: 'openid profile email', email: 'jane@example.com', email_verified: true, roles: ['admin', 'dev'],
+      }),
+      sig,
+    ].join('.');
+    render();
+  });
+
+  document.getElementById('clear').addEventListener('click', function () {
+    input.value = '';
+    render();
+    input.focus();
+  });
+
+  render();
+</script>
+
+</body>
+</html>

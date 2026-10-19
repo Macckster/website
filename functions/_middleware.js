@@ -7,7 +7,7 @@
 // nav, the banner above and the curl version.
 const SHEETS = ["firewalld", "systemd", "git", "ssh"];
 // Other pages that get the nav, shown after the sheets
-const EXTRA = ["tools"];
+const EXTRA = ["tools", "jwt"];
 
 const TERMINAL_UA = /^(curl|Wget|HTTPie|xh|lwp-request|python-requests|Go-http-client)/i;
 
@@ -50,6 +50,7 @@ const page = (host) => String.raw`
    /headers     the request headers you sent
    /uuid        random UUIDs            /uuid/5?v=7
    /tools       all of the above with input fields, for browsers
+   /jwt         decode a JWT, in the browser only (curl it for a one-liner)
    /?tty        this page, from a browser
 
    --- cheat sheets ---------------------------------------------------
@@ -62,6 +63,17 @@ const page = (host) => String.raw`
    Konami code, then try typing at it.
 
    $ curl -L ${host}/ip
+
+`;
+
+// /jwt decodes in the browser so tokens never reach this server. There is
+// deliberately no endpoint that accepts one; terminals get a local one-liner.
+const jwtText = (host) => `
+   /jwt decodes tokens in your browser: https://${host}/jwt
+   Nothing is sent to the server, so there is no curl version.
+   To decode one locally (header, then payload):
+
+     jq -R 'split(".")[0,1] | gsub("-";"+") | gsub("_";"/") | @base64d | fromjson' <<<"$JWT"
 
 `;
 
@@ -132,6 +144,10 @@ export async function onRequest({ request, next }) {
 
     if (url.pathname === "/" && wantsText) {
         return plain(page(url.host));
+    }
+
+    if (name === "jwt" && wantsText) {
+        return plain(jwtText(url.host));
     }
 
     if (SHEETS.includes(name) || EXTRA.includes(name)) {
