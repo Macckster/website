@@ -5,6 +5,56 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>firewalld cheat sheet</title>
 <link rel="stylesheet" href="/cheatsheet.css">
+<style>
+  /* Command builder */
+  .builder {
+    margin-top: 1.25rem;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: 0.6rem;
+    background: #22d3ee08;
+  }
+  .builder[open] { padding-bottom: 0.9rem; }
+  .builder summary {
+    padding: 0.4rem 0;
+    cursor: pointer;
+    font-size: 0.75rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .builder summary span { color: var(--muted); letter-spacing: 0.05em; text-transform: none; margin-left: 0.4rem; }
+
+  .builder form { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: flex-end; margin: 0.5rem 0 0.75rem; }
+  .builder label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.75rem; color: var(--muted); }
+  .builder label.grow { flex: 1 1 14rem; }
+  .builder .pair { display: flex; gap: 0.35rem; }
+  .builder input, .builder select {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 0.45rem;
+    color: var(--text);
+    font: inherit;
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    padding: 0.55rem 0.7rem;
+    min-width: 0;
+  }
+  .builder input:focus, .builder select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px #22d3ee22; }
+  .builder input.bad { border-color: #f87171aa; }
+  .builder input[name="time"] { width: 5rem; }
+
+  .builder .say { margin: 0 0 0.5rem; font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
+  .builder .say.error { color: #fca5a5; }
+  .builder h3 { margin: 0.8rem 0 0.35rem; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+
+  @media (pointer: coarse) {
+    .builder input, .builder select { font-size: 16px; }  /* stop iOS zooming in */
+  }
+  @media (max-width: 600px) {
+    .builder label.grow { flex-basis: 100%; }
+  }
+</style>
 </head>
 <body>
 <main>
@@ -14,8 +64,88 @@
   <nav class="sheets"></nav>
   <h1>firewalld</h1>
   <p>Quick reference. Press <code class="inline">/</code> to filter.</p>
-  <input id="filter" type="search" placeholder="filter… (port, zone, rich, forward)" autocomplete="off">
 </header>
+
+<details class="builder" id="builder" open>
+  <summary>Command builder <span>pick what you want, copy the commands</span></summary>
+  <form autocomplete="off">
+    <label class="grow">what
+      <select name="action">
+        <option value="port">open a port</option>
+        <option value="service">open a service</option>
+        <option value="forward">forward a port</option>
+        <option value="block">block an IP / subnet</option>
+        <option value="source">send a source to a zone</option>
+        <option value="masq">turn on masquerade (NAT)</option>
+      </select>
+    </label>
+    <label data-for="port forward">port
+      <input name="port" value="8080" placeholder="8080 or 6000-6100" size="11" spellcheck="false">
+    </label>
+    <label data-for="port forward">protocol
+      <select name="proto">
+        <option value="tcp">tcp</option>
+        <option value="udp">udp</option>
+        <option value="both">tcp + udp</option>
+      </select>
+    </label>
+    <label data-for="service">service
+      <input name="service" value="ssh" list="b-services" size="12" spellcheck="false">
+    </label>
+    <label data-for="forward">to port
+      <input name="toport" placeholder="same" size="7" spellcheck="false">
+    </label>
+    <label data-for="forward">to host
+      <input name="toaddr" placeholder="this machine" size="15" spellcheck="false">
+    </label>
+    <label data-for="port service forward block source" class="grow"><span class="src-label">only from</span>
+      <input name="src" placeholder="anywhere" spellcheck="false">
+    </label>
+    <label data-for="block">how
+      <select name="verdict">
+        <option value="drop">drop silently</option>
+        <option value="reject">reject</option>
+      </select>
+    </label>
+    <label>zone
+      <input name="zone" list="b-zones" placeholder="default" size="10" spellcheck="false">
+    </label>
+    <label>how long
+      <select name="dur">
+        <option value="perm">permanently</option>
+        <option value="runtime">until reload / reboot</option>
+        <option value="timeout">for a while…</option>
+      </select>
+    </label>
+    <label data-dur="timeout">for
+      <span class="pair">
+        <input name="time" type="number" value="10" min="1" step="1">
+        <select name="unit">
+          <option value="s">sec</option>
+          <option value="m" selected>min</option>
+          <option value="h">hours</option>
+        </select>
+      </span>
+    </label>
+  </form>
+  <datalist id="b-zones">
+    <option value="public"><option value="home"><option value="work"><option value="internal">
+    <option value="external"><option value="dmz"><option value="trusted"><option value="block"><option value="drop">
+  </datalist>
+  <datalist id="b-services">
+    <option value="ssh"><option value="http"><option value="https"><option value="cockpit"><option value="dns">
+    <option value="dhcp"><option value="dhcpv6-client"><option value="ntp"><option value="mdns"><option value="samba">
+    <option value="nfs"><option value="ftp"><option value="smtp"><option value="imaps"><option value="mysql">
+    <option value="postgresql"><option value="redis"><option value="openvpn"><option value="wireguard">
+  </datalist>
+
+  <p class="say" id="b-say"></p>
+  <div class="code"><pre id="b-run"></pre></div>
+  <h3>Undo</h3>
+  <div class="code"><pre id="b-undo"></pre></div>
+</details>
+
+<input id="filter" type="search" placeholder="filter… (port, zone, rich, forward)" autocomplete="off">
 
 <section>
   <h2>Basics</h2>
@@ -270,6 +400,216 @@ ls /usr/lib/firewalld/services/</pre></div>
 </main>
 
 <script src="/cheatsheet.js"></script>
+<script>
+// Command builder: turns the form above the sheet into firewall-cmd lines,
+// plus the lines that undo them.
+(function () {
+  const form = document.querySelector('#builder form');
+  const say  = document.getElementById('b-say');
+  const run  = document.getElementById('b-run');
+  const undo = document.getElementById('b-undo');
+  const f = form.elements;
+
+  const UNITS = { s: ['second', 'seconds'], m: ['minute', 'minutes'], h: ['hour', 'hours'] };
+
+  // ── validation ──────────────────────────────────────────────────────
+  function port(v) {
+    const m = /^(\d{1,5})(?:-(\d{1,5}))?$/.exec(v);
+    if (!m) return false;
+    const lo = +m[1], hi = m[2] ? +m[2] : lo;
+    return lo >= 1 && hi <= 65535 && lo <= hi;
+  }
+  function ipv4(v) {
+    const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(v);
+    return !!m && m.slice(1).every(function (o) { return +o <= 255; });
+  }
+  function ipv6(v) {
+    return /^[0-9a-f:.]+$/i.test(v) && v.includes(':') && (v.match(/::/g) || []).length <= 1;
+  }
+  // Address with optional /prefix. Returns 'ipv4', 'ipv6' or null.
+  function family(v, allowPrefix) {
+    const [addr, prefix, extra] = v.split('/');
+    if (extra !== undefined || (prefix !== undefined && !allowPrefix)) return null;
+    if (prefix !== undefined && !/^\d{1,3}$/.test(prefix)) return null;
+    if (ipv4(addr)) return prefix === undefined || +prefix <= 32 ? 'ipv4' : null;
+    if (ipv6(addr)) return prefix === undefined || +prefix <= 128 ? 'ipv6' : null;
+    return null;
+  }
+  const NAME = /^[A-Za-z0-9_-]+$/;
+
+  // ── building ────────────────────────────────────────────────────────
+  function build() {
+    const v = {};
+    ['action', 'port', 'proto', 'service', 'toport', 'toaddr', 'src', 'verdict', 'zone', 'dur', 'time', 'unit']
+      .forEach(function (k) { v[k] = f[k].value.trim(); });
+    const a = v.action;
+    const bad = [];  // inputs with errors
+    const err = function (input, msg) { bad.push(input); return msg; };
+
+    // Fields that apply to this action
+    const uses = function (name) {
+      const label = f[name].closest('label');
+      return !label.dataset.for || label.dataset.for.split(' ').includes(a);
+    };
+
+    // A timeout isn't available for --add-source
+    if (a === 'source' && v.dur === 'timeout') { f.dur.value = v.dur = 'runtime'; }
+    f.dur.querySelector('[value="timeout"]').disabled = a === 'source';
+
+    // Validate
+    let problem = null;
+    if (uses('port') && !port(v.port)) problem = err(f.port, 'Port should be 1–65535, or a range like 6000-6100.');
+    if (!problem && uses('service') && !NAME.test(v.service)) problem = err(f.service, 'Service should be a name like ssh or https (see firewall-cmd --get-services).');
+    if (!problem && uses('toport') && v.toport && !port(v.toport)) problem = err(f.toport, '"To port" should be 1–65535, or empty to keep the same port.');
+    if (!problem && uses('toaddr') && v.toaddr && !family(v.toaddr, false)) problem = err(f.toaddr, '"To host" should be a single IP address, or empty for this machine.');
+    if (!problem && a === 'forward' && !v.toport && !v.toaddr) problem = err(f.toport, 'Forwarding needs a different port, a different host, or both.');
+    const ipset = /^ipset:([A-Za-z0-9_-]+)$/.exec(v.src);
+    const srcFam = v.src && !ipset ? family(v.src, true) : null;
+    const needSrc = a === 'block' || a === 'source';
+    if (!problem && uses('src')) {
+      if (needSrc && !v.src) problem = err(f.src, 'Enter an address, a subnet like 203.0.113.0/24, or ipset:name.');
+      else if (v.src && !ipset && !srcFam) problem = err(f.src, 'Use an IP, a subnet like 10.0.0.0/24, or ipset:name.');
+    }
+    if (!problem && v.zone && !NAME.test(v.zone)) problem = err(f.zone, 'Zone names are letters, digits, - and _ (leave empty for the default zone).');
+    if (!problem && v.dur === 'timeout' && !(/^\d+$/.test(v.time) && +v.time > 0)) problem = err(f.time, 'The time should be a whole number above 0.');
+
+    form.querySelectorAll('input').forEach(function (i) { i.classList.toggle('bad', bad.includes(i)); });
+    if (problem) return { error: problem };
+
+    // Rich-rule pieces
+    const fam = srcFam || (v.toaddr ? family(v.toaddr, false) : null);
+    const ruleHead = function () {
+      let r = 'rule';
+      if (fam) r += ' family="' + fam + '"';
+      if (ipset) r += ' source ipset="' + ipset[1] + '"';
+      else if (v.src) r += ' source address="' + v.src + '"';
+      return r;
+    };
+    const protos = v.proto === 'both' ? ['tcp', 'udp'] : [v.proto];
+
+    // What to add, as firewall-cmd option values without the --add-/--remove-
+    let items = [];
+    let masq = false;
+    let what = '';
+    let note = '';
+    if (a === 'port') {
+      items = protos.map(function (p) {
+        return v.src ? "rich-rule='" + ruleHead() + ' port port="' + v.port + '" protocol="' + p + '" accept\''
+                     : 'port=' + v.port + '/' + p;
+      });
+      what = 'Opens ' + v.port + '/' + protos.join('+');
+    } else if (a === 'service') {
+      items = [v.src ? "rich-rule='" + ruleHead() + ' service name="' + v.service + '" accept\''
+                     : 'service=' + v.service];
+      what = 'Opens the ' + v.service + ' service';
+      note = ' See what it covers with firewall-cmd --info-service=' + v.service + '.';
+    } else if (a === 'forward') {
+      items = protos.map(function (p) {
+        if (v.src) {
+          let r = ruleHead() + ' forward-port port="' + v.port + '" protocol="' + p + '"';
+          if (v.toport) r += ' to-port="' + v.toport + '"';
+          if (v.toaddr) r += ' to-addr="' + v.toaddr + '"';
+          return "rich-rule='" + r + "'";
+        }
+        let s = 'forward-port=port=' + v.port + ':proto=' + p;
+        if (v.toport) s += ':toport=' + v.toport;
+        if (v.toaddr) s += ':toaddr=' + v.toaddr;
+        return s;
+      });
+      masq = !!v.toaddr;
+      what = 'Forwards ' + v.port + '/' + protos.join('+') + ' to ' + (v.toaddr
+        ? v.toaddr + (v.toport ? ' port ' + v.toport : '')
+        : 'port ' + v.toport + ' on this machine');
+      note = v.toaddr
+        ? ' Masquerade is turned on so replies go back through this machine.'
+        : ' This only applies to traffic from other machines, not to connections this machine makes to itself.';
+    } else if (a === 'block') {
+      items = ["rich-rule='" + ruleHead() + ' ' + v.verdict + "'"];
+      what = (v.verdict === 'drop' ? 'Silently drops' : 'Rejects') + ' all traffic from ' + (ipset ? 'the ipset ' + ipset[1] : v.src);
+    } else if (a === 'source') {
+      items = ['source=' + v.src];
+      what = 'Sends all traffic from ' + (ipset ? 'the ipset ' + ipset[1] : v.src) + ' through the ' +
+             (v.zone || 'default') + ' zone\'s rules';
+      note = ' firewall-cmd has no timeout for sources.';
+    } else if (a === 'masq') {
+      items = ['masquerade'];
+      what = 'Turns on masquerade (NAT)';
+      note = ' That also turns on IP forwarding.';
+    }
+
+    // Wording
+    const zoneWords = a === 'source' ? '' : ' in the ' + (v.zone ? v.zone : 'default') + ' zone';
+    const fromWords = v.src && (a === 'port' || a === 'service' || a === 'forward')
+      ? ', only from ' + (ipset ? 'the ipset ' + ipset[1] : v.src) : '';
+    const n = +v.time, unit = UNITS[v.unit][n === 1 ? 0 : 1];
+    const durWords = {
+      perm: ', permanently (it survives reboots).',
+      runtime: ', until the next reload or reboot.',
+      timeout: ', for ' + n + ' ' + unit + '. After that it goes away by itself.'
+    }[v.dur];
+
+    // Commands
+    const perm = v.dur === 'perm';
+    const timeout = v.dur === 'timeout' ? ' --timeout=' + v.time + v.unit : '';
+    const line = function (op, item) {
+      return 'sudo firewall-cmd' + (perm ? ' --permanent' : '') + (v.zone ? ' --zone=' + v.zone : '') +
+             ' --' + op + '-' + item + (op === 'add' ? timeout : '');
+    };
+    const runLines = [], undoLines = [];
+    if (masq) runLines.push(line('add', 'masquerade'));
+    items.forEach(function (it) { runLines.push(line('add', it)); });
+    if (perm) runLines.push('sudo firewall-cmd --reload');
+
+    if (v.dur === 'timeout') undoLines.push('# Goes away by itself after ' + n + ' ' + unit + '. To remove it sooner:');
+    if (v.dur === 'runtime') undoLines.push('# A reload also drops it (along with every other runtime-only change).');
+    items.forEach(function (it) { undoLines.push(line('remove', it)); });
+    if (masq) {
+      undoLines.push('# and if nothing else in this zone needs NAT:');
+      undoLines.push(line('remove', 'masquerade'));
+    }
+    if (perm) undoLines.push('sudo firewall-cmd --reload');
+
+    return { say: what + zoneWords + fromWords + durWords + note, run: runLines, undo: undoLines };
+  }
+
+  function esc(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function show(pre, lines) {
+    pre.innerHTML = lines.map(function (l) {
+      return l.startsWith('#') ? '<span class="c">' + esc(l) + '</span>' : esc(l);
+    }).join('\n');
+  }
+
+  function update() {
+    const a = f.action.value;
+    form.querySelectorAll('label[data-for]').forEach(function (l) {
+      l.hidden = !l.dataset.for.split(' ').includes(a);
+    });
+    const required = a === 'block' || a === 'source';
+    form.querySelector('.src-label').textContent = required ? (a === 'block' ? 'address' : 'source') : 'only from';
+    f.src.placeholder = required ? '203.0.113.7, 10.0.0.0/24, ipset:name' : 'anywhere';
+
+    const r = build();
+    form.querySelector('[data-dur]').hidden = f.dur.value !== 'timeout';
+    say.classList.toggle('error', !!r.error);
+    if (r.error) {
+      say.textContent = r.error;
+      show(run, ['# fix the field marked in red']);
+      show(undo, ['# fix the field marked in red']);
+      return;
+    }
+    say.textContent = r.say;
+    show(run, r.run);
+    show(undo, r.undo);
+  }
+
+  form.addEventListener('input', update);
+  form.addEventListener('change', update);
+  form.addEventListener('submit', function (e) { e.preventDefault(); });
+  update();
+})();
+</script>
 
 </body>
 </html>
