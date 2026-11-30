@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>motorsport</title>
+<link rel="stylesheet" href="/cheatsheet.css">
+<style>
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 1rem 0 0; }
+  .actions a, .actions button {
+    padding: 0.25rem 0.65rem;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font: inherit;
+    font-size: 0.78rem;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .actions a:hover, .actions button:hover { color: var(--text); border-color: var(--accent); }
+  .actions .updated { font-size: 0.78rem; color: var(--muted); margin-left: auto; }
+  .actions .updated.stale { color: #fcd34d; }
+
+  .status {
+    margin-top: 1.25rem;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    font-family: var(--mono);
+    font-size: 0.9rem;
+  }
+  .status.ok   { border-color: #4ade8066; color: #86efac; }
+  .status.live { border-color: #f8717166; color: #fca5a5; }
+  .status.bad  { border-color: #f8717166; color: #fca5a5; }
+  .status .when { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 0.2rem; }
+
+  .weekend { margin-bottom: 1rem; }
+  .weekend h3 { margin: 0 0 0.35rem; font-size: 0.95rem; font-weight: 600; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
+  .weekend h3 .dates { margin-left: auto; font-weight: 400; font-size: 0.8rem; color: var(--muted); font-family: var(--mono); }
+  .badge {
+    padding: 0 0.45rem;
+    border: 1px solid;
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    font-weight: 400;
+  }
+  .badge.F1     { color: #fb7185; border-color: #fb718566; }
+  .badge.MotoGP { color: #c084fc; border-color: #c084fc66; }
+  .circuit { margin: 0 0 0.4rem; font-size: 0.85rem; color: var(--muted); }
+
+  .sessions {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    font-family: var(--mono);
+    font-size: 0.875rem;
+  }
+  .sessions div { display: flex; gap: 1rem; padding: 0.4rem 0.9rem; border-top: 1px solid var(--border); }
+  .sessions div:first-child { border-top: 0; }
+  .sessions .label { width: 7rem; color: var(--accent); }
+  .sessions .time { color: var(--text); }
+  .sessions div.done { opacity: 0.45; }
+  .sessions div.next { background: #22d3ee14; }
+
+  #past-toggle { margin-top: 1.5rem; }
+  #past h2 { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <a href="/">← deep space</a>
+  <nav class="sheets"></nav>
+  <h1>motorsport</h1>
+  <p>F1 and MotoGP qualifying, sprints and races, in your time zone (<span id="tz"></span>).</p>
+  <div class="actions">
+    <a id="subscribe" href="#" hidden>subscribe</a>
+    <button type="button" id="copy-feed" hidden>copy feed URL</button>
+    <span class="updated" id="updated"></span>
+  </div>
+</header>
+
+<div class="status" id="status">loading…</div>
+
+<section id="upcoming" hidden>
+  <h2>Upcoming</h2>
+  <div class="list"></div>
+</section>
+
+<div class="actions" id="past-toggle" hidden>
+  <button type="button" id="show-past">show past weekends</button>
+</div>
+
+<section id="past" hidden>
+  <h2>Past</h2>
+  <div class="list"></div>
+</section>
+
+</main>
+
+<script src="/cheatsheet.js"></script>
+<script>
+  // Data comes from Motorcal via functions/motorsport/schedule.json.js.
+  // Shape: motorcal/docs/website.md. All times in it are UTC.
+  const SUPPORTED_VERSION = 1;
+  const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
+
+  const SESSION_TIME = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const WEEKEND_DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
+  const UPDATED_TIME = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+  document.getElementById('tz').textContent = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+  // 4d 3h, 3h 12m, 12m
+  function countdown(ms) {
+    const d = Math.floor(ms / 86400000);
+    const h = Math.floor((ms % 86400000) / 3600000);
+    const m = Math.ceil((ms % 3600000) / 60000);
+    if (d > 0) return d + 'd ' + h + 'h';
+    if (h > 0) return h + 'h ' + m + 'm';
+    return m + 'm';
+  }
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  // Sessions still running count as upcoming, so the next one is the first that hasn't ended
+  function findNext(weekends, now) {
+    for (const w of weekends) {
+      for (const s of w.sessions) {
+        if (Date.parse(s.end) > now) return s;
+      }
+    }
+    return undefined;
+  }
+
+  function weekendCard(w, next, now) {
+    const card = el('div', 'weekend');
+    card.id = w.id;
+
+    const h3 = el('h3');
+    h3.append(el('span', 'badge ' + w.series, w.series + ' R' + w.round), el('span', '', w.event));
+    h3.append(el('span', 'dates', WEEKEND_DATE.formatRange(new Date(w.start), new Date(w.end))));
+    card.append(h3);
+    if (w.circuit) card.append(el('p', 'circuit', w.circuit));
+
+    const rows = el('div', 'sessions');
+    for (const s of w.sessions) {
+      let cls = '';
+      if (s === next) cls = 'next';
+      else if (Date.parse(s.end) <= now) cls = 'done';
+      const row = el('div', cls);
+      row.title = s.title;
+      row.append(el('span', 'label', s.label), el('span', 'time', SESSION_TIME.format(new Date(s.start))));
+      rows.append(row);
+    }
+    card.append(rows);
+    return card;
+  }
+
+  let schedule;
+
+  function render() {
+    const now = Date.now();
+    const weekends = schedule.weekends;
+    const upcoming = weekends.filter(function (w) { return Date.parse(w.end) > now; });
+    const past = weekends.filter(function (w) { return Date.parse(w.end) <= now; }).reverse();
+    const next = findNext(upcoming, now);
+
+    const status = document.getElementById('status');
+    status.replaceChildren();
+    if (next === undefined) {
+      status.className = 'status';
+      status.textContent = 'No upcoming sessions in the schedule.';
+    } else if (Date.parse(next.start) <= now) {
+      status.className = 'status live';
+      status.append('Live now: ' + next.title, el('span', 'when', 'ends in ' + countdown(Date.parse(next.end) - now)));
+    } else {
+      status.className = 'status ok';
+      status.append('Next: ' + next.title, el('span', 'when', SESSION_TIME.format(new Date(next.start)) + ' · in ' + countdown(Date.parse(next.start) - now)));
+    }
+
+    const upcomingList = document.querySelector('#upcoming .list');
+    upcomingList.replaceChildren.apply(upcomingList, upcoming.map(function (w) { return weekendCard(w, next, now); }));
+    document.getElementById('upcoming').hidden = upcoming.length === 0;
+
+    const pastList = document.querySelector('#past .list');
+    pastList.replaceChildren.apply(pastList, past.map(function (w) { return weekendCard(w, undefined, now); }));
+    document.getElementById('past-toggle').hidden = past.length === 0 || !document.getElementById('past').hidden;
+
+    const updated = document.getElementById('updated');
+    const age = now - Date.parse(schedule.generatedAt);
+    updated.textContent = 'updated ' + UPDATED_TIME.format(new Date(schedule.generatedAt));
+    updated.classList.toggle('stale', age > STALE_AFTER_MS);
+    if (age > STALE_AFTER_MS) updated.textContent += ' · stale, times may be out of date';
+  }
+
+  function showError(message) {
+    const status = document.getElementById('status');
+    status.className = 'status bad';
+    status.textContent = message;
+  }
+
+  async function load() {
+    let response;
+    try {
+      response = await fetch('/motorsport/schedule.json');
+    } catch (e) {
+      showError('Could not load the schedule: ' + e.message);
+      return;
+    }
+    if (!response.ok) {
+      showError('Could not load the schedule (HTTP ' + response.status + ').');
+      return;
+    }
+
+    const doc = await response.json();
+    if (doc.version !== SUPPORTED_VERSION) {
+      showError('Unsupported schedule version ' + doc.version + '.');
+      return;
+    }
+    schedule = doc;
+
+    const subscribe = document.getElementById('subscribe');
+    subscribe.href = doc.calendarUrl.replace(/^https?:\/\//, 'webcal://');
+    subscribe.hidden = false;
+    document.getElementById('copy-feed').hidden = false;
+
+    render();
+  }
+
+  document.getElementById('copy-feed').addEventListener('click', function () {
+    const btn = this;
+    copyText(schedule.calendarUrl).then(function () {
+      btn.textContent = 'copied';
+      setTimeout(function () { btn.textContent = 'copy feed URL'; }, 1200);
+    });
+  });
+
+  document.getElementById('show-past').addEventListener('click', function () {
+    document.getElementById('past').hidden = false;
+    document.getElementById('past-toggle').hidden = true;
+  });
+
+  // Countdown and done/next marks stay current; the data only changes every 6 hours
+  setInterval(function () { if (schedule) render(); }, 30000);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') load();
+  });
+
+  load();
+</script>
+
+</body>
+</html>

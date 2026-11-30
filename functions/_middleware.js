@@ -7,7 +7,7 @@
 // nav, the banner above and the curl version.
 const SHEETS = ["firewalld", "systemd", "git", "ssh"];
 // Other pages that get the nav, shown after the sheets
-const EXTRA = ["tools", "jwt"];
+const EXTRA = ["tools", "jwt", "motorsport"];
 
 const TERMINAL_UA = /^(curl|Wget|HTTPie|xh|lwp-request|python-requests|Go-http-client)/i;
 
@@ -51,6 +51,7 @@ const page = (host) => String.raw`
    /uuid        random UUIDs            /uuid/5?v=7
    /tools       all of the above with input fields, for browsers
    /jwt         decode a JWT, in the browser only (curl it for a one-liner)
+   /motorsport  F1 and MotoGP schedule, for browsers (.ics feed linked there)
    /?tty        this page, from a browser
 
    --- cheat sheets ---------------------------------------------------
