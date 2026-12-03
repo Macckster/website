@@ -116,9 +116,10 @@
 
   // 4d 3h, 3h 12m, 12m
   function countdown(ms) {
-    const d = Math.floor(ms / 86400000);
-    const h = Math.floor((ms % 86400000) / 3600000);
-    const m = Math.ceil((ms % 3600000) / 60000);
+    const minutes = Math.ceil(ms / 60000);
+    const d = Math.floor(minutes / 1440);
+    const h = Math.floor((minutes % 1440) / 60);
+    const m = minutes % 60;
     if (d > 0) return d + 'd ' + h + 'h';
     if (h > 0) return h + 'h ' + m + 'm';
     return m + 'm';
