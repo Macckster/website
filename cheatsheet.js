@@ -110,9 +110,9 @@ if (filter) {
     filter.dispatchEvent(new Event('input'));
   }
 
-  // "/" focuses the filter, Esc clears it
+  // "/" focuses the filter (unless typing in a field), Esc clears it
   document.addEventListener('keydown', function (e) {
-    if (e.key === '/' && document.activeElement !== filter) {
+    if (e.key === '/' && !document.activeElement.matches('input, select, textarea')) {
       e.preventDefault();
       filter.focus();
     } else if (e.key === 'Escape' && document.activeElement === filter) {
