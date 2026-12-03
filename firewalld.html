@@ -43,6 +43,30 @@
   .builder input.bad { border-color: #f87171aa; }
   .builder input[name="time"] { width: 5rem; }
 
+  /* Text box with a list of suggestions */
+  .combo { position: relative; display: flex; }
+  .combo input { flex: 1; }
+  .combo ul {
+    position: absolute;
+    top: calc(100% + 0.25rem);
+    left: 0;
+    z-index: 5;
+    min-width: 100%;
+    max-height: 14rem;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0.25rem;
+    list-style: none;
+    background: var(--panel);
+    border: 1px solid var(--accent);
+    border-radius: 0.45rem;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.85rem;
+  }
+  .combo li { padding: 0.35rem 0.5rem; border-radius: 0.3rem; white-space: nowrap; cursor: pointer; }
+  .combo li:hover, .combo li.active { background: #22d3ee30; }
+
   .builder .hint { margin: 0.4rem 0 0; font-size: 0.8rem; color: var(--muted); }
   .builder .code.error { border-color: #f8717166; }
   .builder .code.error pre { color: #fca5a5; white-space: pre-wrap; }
@@ -90,7 +114,16 @@
       </select>
     </label>
     <label data-for="service">service
-      <input name="service" value="ssh" list="b-services" size="12" spellcheck="false">
+      <span class="combo">
+        <input name="service" value="ssh" size="12" spellcheck="false" role="combobox" aria-label="service" aria-controls="b-services" aria-expanded="false">
+        <ul id="b-services" role="listbox" hidden>
+          <li role="option">ssh</li><li role="option">http</li><li role="option">https</li><li role="option">cockpit</li>
+          <li role="option">dns</li><li role="option">dhcp</li><li role="option">dhcpv6-client</li><li role="option">ntp</li>
+          <li role="option">mdns</li><li role="option">samba</li><li role="option">nfs</li><li role="option">ftp</li>
+          <li role="option">smtp</li><li role="option">imaps</li><li role="option">mysql</li><li role="option">postgresql</li>
+          <li role="option">redis</li><li role="option">openvpn</li><li role="option">wireguard</li>
+        </ul>
+      </span>
     </label>
     <label data-for="forward">to port
       <input name="toport" placeholder="same" size="7" spellcheck="false">
@@ -108,7 +141,14 @@
       </select>
     </label>
     <label>zone
-      <input name="zone" list="b-zones" placeholder="default" size="10" spellcheck="false">
+      <span class="combo">
+        <input name="zone" placeholder="default" size="10" spellcheck="false" role="combobox" aria-label="zone" aria-controls="b-zones" aria-expanded="false">
+        <ul id="b-zones" role="listbox" hidden>
+          <li role="option">public</li><li role="option">home</li><li role="option">work</li><li role="option">internal</li>
+          <li role="option">external</li><li role="option">dmz</li><li role="option">trusted</li><li role="option">block</li>
+          <li role="option">drop</li>
+        </ul>
+      </span>
     </label>
     <label>how long
       <select name="dur">
@@ -128,16 +168,6 @@
       </span>
     </label>
   </form>
-  <datalist id="b-zones">
-    <option value="public"><option value="home"><option value="work"><option value="internal">
-    <option value="external"><option value="dmz"><option value="trusted"><option value="block"><option value="drop">
-  </datalist>
-  <datalist id="b-services">
-    <option value="ssh"><option value="http"><option value="https"><option value="cockpit"><option value="dns">
-    <option value="dhcp"><option value="dhcpv6-client"><option value="ntp"><option value="mdns"><option value="samba">
-    <option value="nfs"><option value="ftp"><option value="smtp"><option value="imaps"><option value="mysql">
-    <option value="postgresql"><option value="redis"><option value="openvpn"><option value="wireguard">
-  </datalist>
 
   <div class="code"><pre id="b-run"></pre></div>
   <p class="hint" id="b-local-hint" hidden>Connections from this machine itself aren't forwarded.</p>
@@ -575,6 +605,77 @@ ls /usr/lib/firewalld/services/</pre></div>
     show(run, r.run);
     show(undo, r.undo);
   }
+
+  // ── suggestions ─────────────────────────────────────────────────────
+  // Entering the field shows the whole list; typing narrows it down.
+  form.querySelectorAll('.combo').forEach(function (combo) {
+    const input = combo.querySelector('input');
+    const list = combo.querySelector('ul');
+    const options = Array.from(list.children);
+    options.forEach(function (o, i) { o.id = list.id + '-' + i; });
+    let active = null;
+
+    function setActive(option) {
+      active = option;
+      options.forEach(function (o) {
+        o.classList.toggle('active', o === option);
+        o.setAttribute('aria-selected', o === option);
+      });
+      if (option) {
+        input.setAttribute('aria-activedescendant', option.id);
+        option.scrollIntoView({ block: 'nearest' });
+      } else {
+        input.removeAttribute('aria-activedescendant');
+      }
+    }
+
+    function open(query) {
+      options.forEach(function (o) { o.hidden = !o.textContent.includes(query); });
+      list.hidden = options.every(function (o) { return o.hidden; });
+      input.setAttribute('aria-expanded', !list.hidden);
+      setActive(options.find(function (o) { return o.textContent === input.value && !o.hidden; }) || null);
+    }
+
+    function close() {
+      list.hidden = true;
+      input.setAttribute('aria-expanded', 'false');
+      setActive(null);
+    }
+
+    function pick(option) {
+      input.value = option.textContent;
+      close();
+      update();
+    }
+
+    input.addEventListener('focus', function () { open(''); });
+    input.addEventListener('click', function () { if (list.hidden) open(''); });
+    input.addEventListener('blur', close);
+    input.addEventListener('input', function () { open(input.value.trim().toLowerCase()); });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (list.hidden) { open(''); return; }
+        const shown = options.filter(function (o) { return !o.hidden; });
+        const step = e.key === 'ArrowDown' ? 1 : -1;
+        const from = active ? shown.indexOf(active) : (step === 1 ? -1 : 0);
+        setActive(shown[(from + step + shown.length) % shown.length]);
+      } else if (e.key === 'Enter' && active) {
+        e.preventDefault();
+        pick(active);
+      } else if (e.key === 'Escape') {
+        close();
+      }
+    });
+
+    // Keep the focus in the input while clicking or scrolling the list
+    list.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    list.addEventListener('click', function (e) {
+      e.preventDefault();  // or the surrounding <label> clicks the input, reopening the list
+      const option = e.target.closest('li');
+      if (option) pick(option);
+    });
+  });
 
   form.addEventListener('input', update);
   form.addEventListener('change', update);

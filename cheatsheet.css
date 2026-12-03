@@ -147,6 +147,10 @@ code.inline {
   color: var(--text);
 }
 
+/* No up/down arrows on hover in number boxes; the arrow keys still work */
+input[type="number"] { appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button { appearance: none; margin: 0; }
+
 /* Long paths in notes (/etc/systemd/system/...) would push the page sideways */
 header p, .note, .hint { overflow-wrap: anywhere; }
 
