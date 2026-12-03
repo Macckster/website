@@ -13,8 +13,10 @@
   <a href="/">← deep space</a>
   <nav class="sheets"></nav>
   <h1>ssh</h1>
-  <p>Quick reference. Press <code class="inline">/</code> to filter.</p>
-  <input id="filter" type="search" placeholder="filter… (key, tunnel, config, scp)" autocomplete="off">
+  <div class="filter">
+    <input id="filter" type="search" placeholder="filter… (key, tunnel, config, scp)" autocomplete="off">
+    <kbd>/</kbd>
+  </div>
 </header>
 
 <section>
@@ -83,7 +85,7 @@ ssh -t user@host 'sudo systemctl restart myapp'</pre></div>
 
   <div class="card">
     <h3>Debug a connection</h3>
-    <p class="note">Check the hostname resolves first: <a href="/tools#dns">/dns</a></p>
+    <p class="note">Does it resolve? <a href="/tools#dns">/dns</a></p>
     <div class="code"><pre>ssh -v user@host
 ssh -vvv user@host</pre></div>
   </div>
@@ -116,7 +118,7 @@ Host internal
 
   <div class="card">
     <h3>Defaults for every host</h3>
-    <p class="note">Put Host * at the bottom. The first value found wins.</p>
+    <p class="note">First value wins, so keep Host * last.</p>
     <div class="code"><pre>Host *
     ServerAliveInterval 60
     ServerAliveCountMax 3
@@ -142,14 +144,14 @@ Host internal
 
   <div class="card">
     <h3>Local forward (reach a remote service locally)</h3>
-    <p class="note">localhost:5432 on your machine connects to db:5432 as seen from host.</p>
+    <p class="note">your localhost:5432 → db:5432, as seen from host</p>
     <div class="code"><pre>ssh -L 5432:localhost:5432 user@host
 ssh -L 5432:db.internal:5432 user@host</pre></div>
   </div>
 
   <div class="card">
     <h3>Remote forward (expose a local service on the server)</h3>
-    <p class="note">host:8080 connects to localhost:3000 on your machine.</p>
+    <p class="note">host:8080 → your localhost:3000</p>
     <div class="code"><pre>ssh -R 8080:localhost:3000 user@host</pre></div>
   </div>
 
@@ -186,7 +188,7 @@ scp -P 2222 file.txt user@host:~/</pre></div>
 
   <div class="card">
     <h3>rsync over ssh</h3>
-    <p class="note">The trailing slash on the source copies the contents rather than the directory itself.</p>
+    <p class="note">Trailing slash on the source: copy only its contents.</p>
     <div class="code"><pre>rsync -avzP ./site/ user@host:/var/www/site/
 rsync -avzP --delete ./site/ user@host:/var/www/site/
 rsync -avzP -e "ssh -p 2222" ./site/ user@host:/var/www/site/</pre></div>
@@ -215,7 +217,7 @@ fusermount -u ~/mnt/www</pre></div>
 
   <div class="card">
     <h3>Harden /etc/ssh/sshd_config</h3>
-    <p class="note">Or drop a file into /etc/ssh/sshd_config.d/. Test that key login works before turning off passwords.</p>
+    <p class="note">⚠︎ Test key login before turning off passwords.</p>
     <div class="code"><pre>PermitRootLogin no
 PasswordAuthentication no
 KbdInteractiveAuthentication no
@@ -240,7 +242,7 @@ sudo systemctl restart sshd</pre></div>
 
   <div class="card">
     <h3>Watch auth attempts</h3>
-    <p class="note">Who is that? Reverse-look-up an IP with <a href="/tools#dns">/dns</a>.</p>
+    <p class="note">Whose IP is that? <a href="/tools#dns">/dns</a></p>
     <div class="code"><pre>sudo journalctl -u sshd -f
 sudo journalctl -u sshd --since today | grep -i failed</pre></div>
   </div>

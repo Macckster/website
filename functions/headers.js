@@ -26,7 +26,7 @@ export function onRequest({ request }) {
         "",
         ...rows.map(([name, value]) => `${(name + ":").padEnd(width + 1)}  ${value}`),
         "",
-        ...(all ? [] : ["(headers added by Cloudflare are hidden, add ?all to see them)", ""]),
+        ...(all ? [] : ["(?all adds Cloudflare's headers)", ""]),
     ];
     return new Response(lines.join("\n"), { headers: HEADERS });
 }

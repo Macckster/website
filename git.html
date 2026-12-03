@@ -13,8 +13,10 @@
   <a href="/">← deep space</a>
   <nav class="sheets"></nav>
   <h1>git</h1>
-  <p>Quick reference. Press <code class="inline">/</code> to filter.</p>
-  <input id="filter" type="search" placeholder="filter… (undo, rebase, stash, branch)" autocomplete="off">
+  <div class="filter">
+    <input id="filter" type="search" placeholder="filter… (undo, rebase, stash, branch)" autocomplete="off">
+    <kbd>/</kbd>
+  </div>
 </header>
 
 <section>
@@ -126,7 +128,7 @@ git push -u origin HEAD</pre></div>
 
   <div class="card">
     <h3>Safe force push</h3>
-    <p class="note">Refuses to push if someone else pushed in the meantime.</p>
+    <p class="note">Refuses if someone else pushed in the meantime.</p>
     <div class="code"><pre>git push --force-with-lease</pre></div>
   </div>
 </section>
@@ -154,7 +156,7 @@ git reset HEAD~1          <span class="c"># keep unstaged</span></pre></div>
 
   <div class="card">
     <h3>Throw away local commits and changes</h3>
-    <p class="note">Destructive. Uncommitted work is gone for good.</p>
+    <p class="note">⚠︎ Uncommitted work is lost.</p>
     <div class="code"><pre>git reset --hard origin/main</pre></div>
   </div>
 

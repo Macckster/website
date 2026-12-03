@@ -75,9 +75,9 @@
   <a href="/">← deep space</a>
   <nav class="sheets"></nav>
   <h1>motorsport</h1>
-  <p>F1 and MotoGP qualifying, sprints and races, in your time zone (<span id="tz"></span>).</p>
+  <p title="Times are in your time zone"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> <span id="tz"></span></p>
   <div class="actions">
-    <a id="subscribe" href="#" hidden>subscribe</a>
+    <a id="subscribe" href="#" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg> subscribe</a>
     <button type="button" id="copy-feed" hidden>copy feed URL</button>
     <span class="updated" id="updated"></span>
   </div>
@@ -91,7 +91,7 @@
 </section>
 
 <div class="actions" id="past-toggle" hidden>
-  <button type="button" id="show-past">show past weekends</button>
+  <button type="button" id="show-past">past weekends</button>
 </div>
 
 <section id="past" hidden>
@@ -178,7 +178,7 @@
     status.replaceChildren();
     if (next === undefined) {
       status.className = 'status';
-      status.textContent = 'No upcoming sessions in the schedule.';
+      status.textContent = 'No upcoming sessions';
     } else if (Date.parse(next.start) <= now) {
       status.className = 'status live';
       status.append('Live now: ' + next.title, el('span', 'when', 'ends in ' + countdown(Date.parse(next.end) - now)));
@@ -196,10 +196,9 @@
     document.getElementById('past-toggle').hidden = past.length === 0 || !document.getElementById('past').hidden;
 
     const updated = document.getElementById('updated');
-    const age = now - Date.parse(schedule.generatedAt);
-    updated.textContent = 'updated ' + UPDATED_TIME.format(new Date(schedule.generatedAt));
-    updated.classList.toggle('stale', age > STALE_AFTER_MS);
-    if (age > STALE_AFTER_MS) updated.textContent += ' · stale, times may be out of date';
+    const stale = now - Date.parse(schedule.generatedAt) > STALE_AFTER_MS;
+    updated.textContent = (stale ? '⚠︎ ' : '') + 'updated ' + UPDATED_TIME.format(new Date(schedule.generatedAt));
+    updated.classList.toggle('stale', stale);
   }
 
   function showError(message) {

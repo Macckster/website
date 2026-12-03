@@ -23,7 +23,6 @@
     text-transform: uppercase;
     color: var(--accent);
   }
-  .builder summary span { color: var(--muted); letter-spacing: 0.05em; text-transform: none; margin-left: 0.4rem; }
 
   .builder form { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: flex-end; margin: 0.5rem 0 0.75rem; }
   .builder label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.75rem; color: var(--muted); }
@@ -44,8 +43,10 @@
   .builder input.bad { border-color: #f87171aa; }
   .builder input[name="time"] { width: 5rem; }
 
-  .builder .say { margin: 0 0 0.5rem; font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
-  .builder .say.error { color: #fca5a5; }
+  .builder .hint { margin: 0.4rem 0 0; font-size: 0.8rem; color: var(--muted); }
+  .builder .code.error { border-color: #f8717166; }
+  .builder .code.error pre { color: #fca5a5; white-space: pre-wrap; }
+  .builder .code.error .copy { display: none; }
   .builder h3 { margin: 0.8rem 0 0.35rem; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
 
   @media (pointer: coarse) {
@@ -63,11 +64,10 @@
   <a href="/">← deep space</a>
   <nav class="sheets"></nav>
   <h1>firewalld</h1>
-  <p>Quick reference. Press <code class="inline">/</code> to filter.</p>
 </header>
 
 <details class="builder" id="builder" open>
-  <summary>Command builder <span>pick what you want, copy the commands</span></summary>
+  <summary>Command builder</summary>
   <form autocomplete="off">
     <label class="grow">what
       <select name="action">
@@ -139,13 +139,18 @@
     <option value="postgresql"><option value="redis"><option value="openvpn"><option value="wireguard">
   </datalist>
 
-  <p class="say" id="b-say"></p>
   <div class="code"><pre id="b-run"></pre></div>
-  <h3>Undo</h3>
-  <div class="code"><pre id="b-undo"></pre></div>
+  <p class="hint" id="b-local-hint" hidden>Connections from this machine itself aren't forwarded.</p>
+  <div id="b-undo-block">
+    <h3>Undo</h3>
+    <div class="code"><pre id="b-undo"></pre></div>
+  </div>
 </details>
 
-<input id="filter" type="search" placeholder="filter… (port, zone, rich, forward)" autocomplete="off">
+<div class="filter">
+  <input id="filter" type="search" placeholder="filter… (port, zone, rich, forward)" autocomplete="off">
+  <kbd>/</kbd>
+</div>
 
 <section>
   <h2>Basics</h2>
@@ -159,7 +164,7 @@ sudo systemctl enable --now firewalld</pre></div>
 
   <div class="card">
     <h3>Make runtime changes permanent</h3>
-    <p class="note">Without <code class="inline">--permanent</code>, changes are lost on reload/reboot. Either test live then save, or write permanent then reload.</p>
+    <p class="note">Without <code class="inline">--permanent</code>, changes are lost on reload.</p>
     <div class="code"><pre>sudo firewall-cmd --runtime-to-permanent
 <span class="c"># or</span>
 sudo firewall-cmd --permanent --add-service=http
@@ -222,7 +227,7 @@ sudo firewall-cmd --reload</pre></div>
 
   <div class="card">
     <h3>Bind a source network to a zone</h3>
-    <p class="note">Traffic from this subnet uses the zone's rules regardless of interface. Check what a range covers with <a href="/tools#cidr">/cidr</a>.</p>
+    <p class="note">Takes priority over the interface's zone. Subnet calculator: <a href="/tools#cidr">/cidr</a></p>
     <div class="code"><pre>sudo firewall-cmd --permanent --zone=trusted --add-source=192.168.1.0/24
 sudo firewall-cmd --reload</pre></div>
   </div>
@@ -289,7 +294,7 @@ sudo firewall-cmd --reload</pre></div>
 
   <div class="card">
     <h3>Allow SSH from a subnet</h3>
-    <p class="note">Not sure what a /24 covers? <a href="/tools#cidr">/cidr</a></p>
+    <p class="note">Subnet calculator: <a href="/tools#cidr">/cidr</a></p>
     <div class="code"><pre>sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="192.168.1.0/24" service name="ssh" accept'
 sudo firewall-cmd --reload</pre></div>
   </div>
@@ -344,7 +349,6 @@ sudo firewall-cmd --reload</pre></div>
 
   <div class="card">
     <h3>Blocklist via ipset</h3>
-    <p class="note">hash:net takes whole ranges. Check what one covers with <a href="/tools#cidr">/cidr</a>.</p>
     <div class="code"><pre>sudo firewall-cmd --permanent --new-ipset=blocklist --type=hash:net
 sudo firewall-cmd --permanent --ipset=blocklist --add-entry=198.51.100.0/24
 sudo firewall-cmd --permanent --zone=drop --add-source=ipset:blocklist
@@ -363,7 +367,7 @@ sudo firewall-cmd --reload</pre></div>
 
   <div class="card">
     <h3>Panic mode (drop ALL traffic)</h3>
-    <p class="note">This will kill your SSH session if you're remote.</p>
+    <p class="note">⚠︎ Kills your SSH session.</p>
     <div class="code"><pre>sudo firewall-cmd --panic-on
 sudo firewall-cmd --panic-off
 sudo firewall-cmd --query-panic</pre></div>
@@ -405,12 +409,11 @@ ls /usr/lib/firewalld/services/</pre></div>
 // plus the lines that undo them.
 (function () {
   const form = document.querySelector('#builder form');
-  const say  = document.getElementById('b-say');
   const run  = document.getElementById('b-run');
   const undo = document.getElementById('b-undo');
+  const undoBlock = document.getElementById('b-undo-block');
+  const localHint = document.getElementById('b-local-hint');
   const f = form.elements;
-
-  const UNITS = { s: ['second', 'seconds'], m: ['minute', 'minutes'], h: ['hour', 'hours'] };
 
   // ── validation ──────────────────────────────────────────────────────
   function port(v) {
@@ -458,20 +461,20 @@ ls /usr/lib/firewalld/services/</pre></div>
 
     // Validate
     let problem = null;
-    if (uses('port') && !port(v.port)) problem = err(f.port, 'Port should be 1–65535, or a range like 6000-6100.');
-    if (!problem && uses('service') && !NAME.test(v.service)) problem = err(f.service, 'Service should be a name like ssh or https (see firewall-cmd --get-services).');
-    if (!problem && uses('toport') && v.toport && !port(v.toport)) problem = err(f.toport, '"To port" should be 1–65535, or empty to keep the same port.');
-    if (!problem && uses('toaddr') && v.toaddr && !family(v.toaddr, false)) problem = err(f.toaddr, '"To host" should be a single IP address, or empty for this machine.');
-    if (!problem && a === 'forward' && !v.toport && !v.toaddr) problem = err(f.toport, 'Forwarding needs a different port, a different host, or both.');
+    if (uses('port') && !port(v.port)) problem = err(f.port, 'port: 1-65535, or a range like 6000-6100');
+    if (!problem && uses('service') && !NAME.test(v.service)) problem = err(f.service, 'service: a name like ssh or https');
+    if (!problem && uses('toport') && v.toport && !port(v.toport)) problem = err(f.toport, 'to port: 1-65535, or empty for the same port');
+    if (!problem && uses('toaddr') && v.toaddr && !family(v.toaddr, false)) problem = err(f.toaddr, 'to host: an IP address, or empty for this machine');
+    if (!problem && a === 'forward' && !v.toport && !v.toaddr) problem = err(f.toport, 'enter a port or host to forward to');
     const ipset = /^ipset:([A-Za-z0-9_-]+)$/.exec(v.src);
     const srcFam = v.src && !ipset ? family(v.src, true) : null;
     const needSrc = a === 'block' || a === 'source';
     if (!problem && uses('src')) {
-      if (needSrc && !v.src) problem = err(f.src, 'Enter an address, a subnet like 203.0.113.0/24, or ipset:name.');
-      else if (v.src && !ipset && !srcFam) problem = err(f.src, 'Use an IP, a subnet like 10.0.0.0/24, or ipset:name.');
+      if (needSrc && !v.src) problem = err(f.src, 'enter an IP, subnet or ipset:name');
+      else if (v.src && !ipset && !srcFam) problem = err(f.src, 'source: an IP, subnet or ipset:name');
     }
-    if (!problem && v.zone && !NAME.test(v.zone)) problem = err(f.zone, 'Zone names are letters, digits, - and _ (leave empty for the default zone).');
-    if (!problem && v.dur === 'timeout' && !(/^\d+$/.test(v.time) && +v.time > 0)) problem = err(f.time, 'The time should be a whole number above 0.');
+    if (!problem && v.zone && !NAME.test(v.zone)) problem = err(f.zone, 'zone: only letters, digits, - and _');
+    if (!problem && v.dur === 'timeout' && !(/^\d+$/.test(v.time) && +v.time > 0)) problem = err(f.time, 'time: a whole number above 0');
 
     form.querySelectorAll('input').forEach(function (i) { i.classList.toggle('bad', bad.includes(i)); });
     if (problem) return { error: problem };
@@ -490,19 +493,14 @@ ls /usr/lib/firewalld/services/</pre></div>
     // What to add, as firewall-cmd option values without the --add-/--remove-
     let items = [];
     let masq = false;
-    let what = '';
-    let note = '';
     if (a === 'port') {
       items = protos.map(function (p) {
         return v.src ? "rich-rule='" + ruleHead() + ' port port="' + v.port + '" protocol="' + p + '" accept\''
                      : 'port=' + v.port + '/' + p;
       });
-      what = 'Opens ' + v.port + '/' + protos.join('+');
     } else if (a === 'service') {
       items = [v.src ? "rich-rule='" + ruleHead() + ' service name="' + v.service + '" accept\''
                      : 'service=' + v.service];
-      what = 'Opens the ' + v.service + ' service';
-      note = ' See what it covers with firewall-cmd --info-service=' + v.service + '.';
     } else if (a === 'forward') {
       items = protos.map(function (p) {
         if (v.src) {
@@ -517,36 +515,13 @@ ls /usr/lib/firewalld/services/</pre></div>
         return s;
       });
       masq = !!v.toaddr;
-      what = 'Forwards ' + v.port + '/' + protos.join('+') + ' to ' + (v.toaddr
-        ? v.toaddr + (v.toport ? ' port ' + v.toport : '')
-        : 'port ' + v.toport + ' on this machine');
-      note = v.toaddr
-        ? ' Masquerade is turned on so replies go back through this machine.'
-        : ' This only applies to traffic from other machines, not to connections this machine makes to itself.';
     } else if (a === 'block') {
       items = ["rich-rule='" + ruleHead() + ' ' + v.verdict + "'"];
-      what = (v.verdict === 'drop' ? 'Silently drops' : 'Rejects') + ' all traffic from ' + (ipset ? 'the ipset ' + ipset[1] : v.src);
     } else if (a === 'source') {
       items = ['source=' + v.src];
-      what = 'Sends all traffic from ' + (ipset ? 'the ipset ' + ipset[1] : v.src) + ' through the ' +
-             (v.zone || 'default') + ' zone\'s rules';
-      note = ' firewall-cmd has no timeout for sources.';
     } else if (a === 'masq') {
       items = ['masquerade'];
-      what = 'Turns on masquerade (NAT)';
-      note = ' That also turns on IP forwarding.';
     }
-
-    // Wording
-    const zoneWords = a === 'source' ? '' : ' in the ' + (v.zone ? v.zone : 'default') + ' zone';
-    const fromWords = v.src && (a === 'port' || a === 'service' || a === 'forward')
-      ? ', only from ' + (ipset ? 'the ipset ' + ipset[1] : v.src) : '';
-    const n = +v.time, unit = UNITS[v.unit][n === 1 ? 0 : 1];
-    const durWords = {
-      perm: ', permanently (it survives reboots).',
-      runtime: ', until the next reload or reboot.',
-      timeout: ', for ' + n + ' ' + unit + '. After that it goes away by itself.'
-    }[v.dur];
 
     // Commands
     const perm = v.dur === 'perm';
@@ -560,16 +535,14 @@ ls /usr/lib/firewalld/services/</pre></div>
     items.forEach(function (it) { runLines.push(line('add', it)); });
     if (perm) runLines.push('sudo firewall-cmd --reload');
 
-    if (v.dur === 'timeout') undoLines.push('# Goes away by itself after ' + n + ' ' + unit + '. To remove it sooner:');
-    if (v.dur === 'runtime') undoLines.push('# A reload also drops it (along with every other runtime-only change).');
     items.forEach(function (it) { undoLines.push(line('remove', it)); });
     if (masq) {
-      undoLines.push('# and if nothing else in this zone needs NAT:');
+      undoLines.push('# if nothing else needs NAT:');
       undoLines.push(line('remove', 'masquerade'));
     }
     if (perm) undoLines.push('sudo firewall-cmd --reload');
 
-    return { say: what + zoneWords + fromWords + durWords + note, run: runLines, undo: undoLines };
+    return { run: runLines, undo: undoLines };
   }
 
   function esc(s) {
@@ -592,14 +565,13 @@ ls /usr/lib/firewalld/services/</pre></div>
 
     const r = build();
     form.querySelector('[data-dur]').hidden = f.dur.value !== 'timeout';
-    say.classList.toggle('error', !!r.error);
+    run.parentElement.classList.toggle('error', !!r.error);
+    undoBlock.hidden = !!r.error;
+    localHint.hidden = !!r.error || a !== 'forward' || f.toaddr.value.trim() !== '';
     if (r.error) {
-      say.textContent = r.error;
-      show(run, ['# fix the field marked in red']);
-      show(undo, ['# fix the field marked in red']);
+      run.textContent = r.error;
       return;
     }
-    say.textContent = r.say;
     show(run, r.run);
     show(undo, r.undo);
   }

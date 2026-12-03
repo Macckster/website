@@ -13,8 +13,10 @@
   <a href="/">← deep space</a>
   <nav class="sheets"></nav>
   <h1>systemd</h1>
-  <p>Quick reference. Press <code class="inline">/</code> to filter.</p>
-  <input id="filter" type="search" placeholder="filter… (journal, timer, unit, boot)" autocomplete="off">
+  <div class="filter">
+    <input id="filter" type="search" placeholder="filter… (journal, timer, unit, boot)" autocomplete="off">
+    <kbd>/</kbd>
+  </div>
 </header>
 
 <section>
@@ -158,7 +160,7 @@ sudo journalctl --vacuum-size=500M</pre></div>
 
   <div class="card">
     <h3>Override part of a unit (drop-in)</h3>
-    <p class="note">Writes to /etc/systemd/system/myapp.service.d/override.conf and reloads for you. Add --full to edit a full copy instead.</p>
+    <p class="note">Creates an override and reloads. --full edits a full copy.</p>
     <div class="code"><pre>sudo systemctl edit myapp
 sudo systemctl revert myapp</pre></div>
   </div>
@@ -187,7 +189,7 @@ WantedBy=multi-user.target</pre></div>
 
   <div class="card">
     <h3>Hardening options</h3>
-    <p class="note">Add to [Service]. Check the result with systemd-analyze security myapp.</p>
+    <p class="note">Add to [Service]. Check with systemd-analyze security myapp.</p>
     <div class="code"><pre>NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
@@ -215,7 +217,7 @@ DynamicUser=yes</pre></div>
 
   <div class="card">
     <h3>Timer unit (cron replacement)</h3>
-    <p class="note">/etc/systemd/system/backup.timer, which runs backup.service. Coming from cron? <a href="/tools#cron">/cron</a> explains a cron line and gives the matching OnCalendar=.</p>
+    <p class="note">/etc/systemd/system/backup.timer · from a cron line: <a href="/tools#cron">/cron</a></p>
     <div class="code"><pre>[Unit]
 Description=Nightly backup
 
@@ -294,7 +296,7 @@ sudo systemctl isolate rescue.target</pre></div>
 
   <div class="card">
     <h3>Hostname, time, locale</h3>
-    <p class="note">Convert times between zones with <a href="/tools#tz">/tz</a>, find a zone name with <a href="/tzs">/tzs</a>.</p>
+    <p class="note">Convert times: <a href="/tools#tz">/tz</a> · zone names: <a href="/tzs">/tzs</a></p>
     <div class="code"><pre>hostnamectl
 sudo hostnamectl set-hostname box01
 timedatectl

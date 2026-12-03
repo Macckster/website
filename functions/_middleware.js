@@ -49,9 +49,9 @@ const page = (host) => String.raw`
    /tzs         list all timezones      /tzs | grep -i berlin
    /headers     the request headers you sent
    /uuid        random UUIDs            /uuid/5?v=7
-   /tools       all of the above with input fields, for browsers
-   /jwt         decode a JWT, in the browser only (curl it for a one-liner)
-   /motorsport  F1 and MotoGP schedule, for browsers (.ics feed linked there)
+   /tools       all of the above, with a UI (browser)
+   /jwt         decode a JWT
+   /motorsport  F1 and MotoGP schedule (browser)
    /?tty        this page, from a browser
 
    --- cheat sheets ---------------------------------------------------
@@ -70,11 +70,11 @@ const page = (host) => String.raw`
 // /jwt decodes in the browser so tokens never reach this server. There is
 // deliberately no endpoint that accepts one; terminals get a local one-liner.
 const jwtText = (host) => `
-   /jwt decodes tokens in your browser: https://${host}/jwt
-   Nothing is sent to the server, so there is no curl version.
-   To decode one locally (header, then payload):
+   Decode locally:
 
      jq -R 'split(".")[0,1] | gsub("-";"+") | gsub("_";"/") | @base64d | fromjson' <<<"$JWT"
+
+   or in the browser: https://${host}/jwt
 
 `;
 

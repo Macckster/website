@@ -16,6 +16,8 @@
   }
 
   .tool { scroll-margin-top: 1rem; }
+  .tool h2 a { float: right; color: var(--muted); letter-spacing: 0; text-transform: none; text-decoration: none; font-family: var(--mono); }
+  .tool h2 a:hover { color: var(--accent); }
   .tool h2 span { color: var(--muted); letter-spacing: 0.1em; text-transform: none; font-size: 0.8rem; margin-left: 0.4rem; }
 
   form.fields { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: flex-end; margin-bottom: 0.6rem; }
@@ -36,7 +38,7 @@
   }
   input[type="checkbox"] { accent-color: var(--accent); width: 1rem; height: 1rem; }
   input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px #22d3ee22; }
-  input:disabled { opacity: 0.45; }
+  input:disabled, select:disabled { opacity: 0.45; }
   input::-webkit-calendar-picker-indicator { filter: invert(0.8); }
 
   select.zone { width: 100%; }
@@ -86,8 +88,6 @@
 
   .hint { font-size: 0.78rem; color: var(--muted); margin: 0 0 0.6rem; }
   .hint code { font-family: var(--mono); color: var(--text); }
-  .hint a { color: var(--accent); text-decoration: none; font-family: var(--mono); }
-  .hint a:hover { text-decoration: underline; }
 
   /* Reserve room for each tool's first result so the page doesn't jump as
      the results arrive. --lines is roughly the default output's height. */
@@ -126,7 +126,6 @@
   <a href="/">← deep space</a>
   <nav class="sheets"></nav>
   <h1>tools</h1>
-  <p>Browser front-end for the curl endpoints. The matching <code class="inline">curl</code> command is under each result.</p>
   <div class="jump">
     <a href="#cidr">cidr</a>
     <a href="#dns">dns</a>
@@ -139,8 +138,7 @@
 
 <!-- ─── cidr ─────────────────────────────────────────────────────────── -->
 <section class="tool" id="cidr">
-  <h2>cidr <span>subnet calculator</span></h2>
-  <p class="hint">Using it in a firewall rule? See <a href="/firewalld#rich-rules">/firewalld</a>.</p>
+  <h2>cidr <span>subnet calculator</span> <a href="/firewalld#rich-rules">→ firewalld</a></h2>
   <form class="fields">
     <label class="grow">IP address
       <input name="ip" value="192.168.1.0" placeholder="10.0.0.0  or  10.0.0.0/22" spellcheck="false" autocomplete="off">
@@ -156,7 +154,6 @@
 <!-- ─── dns ──────────────────────────────────────────────────────────── -->
 <section class="tool" id="dns">
   <h2>dns <span>lookup over 1.1.1.1</span></h2>
-  <p class="hint">Enter an IPv4 address for a reverse (PTR) lookup.</p>
   <form class="fields">
     <label class="grow">Hostname or IPv4
       <input name="name" value="example.com" placeholder="example.com" spellcheck="false" autocomplete="off">
@@ -177,7 +174,7 @@
 
 <!-- ─── cron ─────────────────────────────────────────────────────────── -->
 <section class="tool" id="cron">
-  <h2>cron <span>explain a schedule</span></h2>
+  <h2>cron <span>explain a schedule</span> <a href="/systemd#timers">→ systemd timers</a></h2>
   <div class="presets">
     <button type="button" data-expr="*/15 * * * *">every 15 min</button>
     <button type="button" data-expr="0 * * * *">hourly</button>
@@ -194,14 +191,12 @@
       <label>month <input name="f3" value="*" spellcheck="false" autocomplete="off"></label>
       <label>weekday <input name="f4" value="1-5" spellcheck="false" autocomplete="off"></label>
     </div>
-    <label class="grow">Timezone for next runs
+    <label class="grow">Timezone
       <select name="tz" class="zone"></select>
     </label>
   </form>
   <p class="hint">
-    <code>*</code> any · <code>,</code> list · <code>-</code> range · <code>/</code> step ·
-    names like <code>mon</code> / <code>jan</code> work · paste a whole line into any box ·
-    more on timers in <a href="/systemd#timers">/systemd</a>
+    <code>*</code> any · <code>,</code> list · <code>-</code> range · <code>/</code> step
   </p>
   <div class="code out"><pre></pre></div>
   <div class="code cmd"><pre></pre></div>
@@ -232,9 +227,8 @@
 <section class="tool" id="headers">
   <h2>headers <span>what the server received</span></h2>
   <form class="fields">
-    <label class="check"><input type="checkbox" name="all"> include headers added by Cloudflare</label>
+    <label class="check"><input type="checkbox" name="all"> Cloudflare headers</label>
   </form>
-  <p class="hint">These are the headers of this page's <code>fetch()</code>, which differ a bit from a normal page load.</p>
   <div class="code out"><pre></pre></div>
   <div class="code cmd"><pre></pre></div>
 </section>
@@ -402,6 +396,17 @@
   })();
 
   // ─── dns ────────────────────────────────────────────────────────────
+  // An IPv4 address can only be looked up in reverse, so lock the type to PTR
+  (function () {
+    const fields = document.querySelector('#dns form').elements;
+    fields.name.addEventListener('input', function () {
+      const isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(fields.name.value.trim());
+      if (isIp === fields.type.disabled) return;
+      fields.type.disabled = isIp;
+      fields.type.value = isIp ? 'PTR' : '';
+    });
+  })();
+
   tool('dns', function (f) {
     // Forgive pasted URLs: "https://example.com/path" -> "example.com"
     const name = f.elements.name.value.trim()
@@ -436,7 +441,7 @@
 
     const run = tool('cron', function (f) {
       const parts = fields.map(function (i) { return i.value.trim(); });
-      if (parts.some(function (p) { return !p; })) return '!fill in all five fields (use * for "any")';
+      if (parts.some(function (p) { return !p; })) return '!fill in all five fields';
       if (parts.some(function (p) { return /\s/.test(p); })) return '!one value per box';
       return '/cron/' + seg(parts.join('_')) + '?tz=' + encodeURIComponent(f.elements.tz.value);
     });

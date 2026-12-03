@@ -28,10 +28,15 @@
   }
   textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px #22d3ee22; }
 
-  .actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0; }
-  .actions button {
+  /* Sits in the textarea's corner: "example" while empty, "✕" once filled */
+  .token { position: relative; }
+  .token textarea { padding-right: 5.5rem; }
+  .token button {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
     padding: 0.25rem 0.65rem;
-    background: transparent;
+    background: var(--panel);
     color: var(--muted);
     border: 1px solid var(--border);
     border-radius: 999px;
@@ -39,10 +44,7 @@
     font-size: 0.78rem;
     cursor: pointer;
   }
-  .actions button:hover { color: var(--text); border-color: var(--accent); }
-
-  .hint { font-size: 0.78rem; color: var(--muted); margin: 0 0 0.6rem; }
-  .hint code { font-family: var(--mono); color: var(--text); }
+  .token button:hover { color: var(--text); border-color: var(--accent); }
 
   .status {
     margin-top: 1.25rem;
@@ -52,6 +54,8 @@
     font-family: var(--mono);
     font-size: 0.9rem;
   }
+  .status.warn::before { content: '⚠\FE0E  '; }
+  .status.bad::before  { content: '✕ '; }
   .status.ok   { border-color: #4ade8066; color: #86efac; }
   .status.warn { border-color: #fbbf2466; color: #fcd34d; }
   .status.bad  { border-color: #f8717166; color: #fca5a5; }
@@ -80,7 +84,7 @@
 
   @media (pointer: coarse) {
     textarea { font-size: 16px; }
-    .actions button { padding: 0.4rem 0.8rem; }
+    .token button { padding: 0.4rem 0.8rem; }
   }
 </style>
 </head>
@@ -91,18 +95,16 @@
   <a href="/">← deep space</a>
   <nav class="sheets"></nav>
   <h1>jwt</h1>
-  <p>Decode a JSON Web Token and explain its claims. This runs entirely in your browser: the token is never sent anywhere, stored, or put in the URL.</p>
+  <p><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> decoded in your browser</p>
 </header>
 
 <section>
-  <h2>Token</h2>
   <!-- Spellcheck/grammar extensions can upload what's typed, so they're off -->
-  <textarea id="token" placeholder="eyJhbGciOi…   (a leading &quot;Bearer &quot; is fine)" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" data-lt-active="false" aria-label="JWT"></textarea>
-  <div class="actions">
-    <button type="button" id="example">try an example</button>
-    <button type="button" id="clear">clear</button>
+  <div class="token">
+    <textarea id="token" placeholder="eyJhbGciOi…" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" data-lt-active="false" aria-label="JWT"></textarea>
+    <button type="button" id="example">example</button>
+    <button type="button" id="clear" aria-label="Clear" hidden>✕</button>
   </div>
-  <p class="hint">The page blocks all network requests (<code>connect-src 'none'</code>), so even a bug couldn't send the token out. The signature is <strong>not</strong> verified; that needs the key.</p>
 </section>
 
 <div id="result" hidden>
@@ -130,37 +132,37 @@
 <script>
   // Registered (RFC 7519) and common OpenID Connect / OAuth / Azure claims
   const CLAIMS = {
-    iss: 'Issuer: who created and signed the token',
-    sub: 'Subject: who the token is about, usually a user id',
-    aud: 'Audience: who the token is meant for',
+    iss: 'Issuer',
+    sub: 'Subject, usually a user id',
+    aud: 'Audience',
     exp: 'Expires at',
     nbf: 'Not valid before',
     iat: 'Issued at',
-    jti: 'Unique token id, used to stop replays or to revoke it',
-    azp: 'Authorized party: the client the token was issued to',
-    client_id: 'OAuth client the token was issued to',
+    jti: 'Token id',
+    azp: 'Client it was issued to',
+    client_id: 'Client it was issued to',
     scope: 'OAuth scopes granted',
     scp: 'OAuth scopes granted',
     roles: 'Roles granted',
-    groups: 'Groups the subject is in',
-    nonce: 'Value from the login request, ties the token to it',
-    auth_time: 'When the user actually authenticated',
-    acr: 'Authentication context class (how strong the login was)',
-    amr: 'Authentication methods used (pwd, mfa, otp, ...)',
+    groups: 'Groups',
+    nonce: 'Ties the token to the login request',
+    auth_time: 'Logged in at',
+    acr: 'Login strength',
+    amr: 'Login methods',
     sid: 'Session id',
-    at_hash: 'Hash of the access token issued alongside',
-    c_hash: 'Hash of the authorization code issued alongside',
-    cnf: 'Confirmation: key the token is bound to (proof of possession)',
-    act: 'Actor: who is acting on behalf of the subject',
+    at_hash: 'Access token hash',
+    c_hash: 'Authorization code hash',
+    cnf: 'Key the token is bound to',
+    act: 'Acting on behalf of the subject',
     name: 'Full name',
     given_name: 'First name',
     family_name: 'Last name',
     preferred_username: 'Username',
     email: 'Email address',
-    email_verified: 'Whether the issuer verified the email address',
+    email_verified: 'Email address verified',
     phone_number: 'Phone number',
     locale: 'Preferred language',
-    updated_at: 'When the profile was last changed',
+    updated_at: 'Profile changed at',
     tid: 'Azure AD tenant id',
     oid: 'Azure AD object id of the user',
     upn: 'User principal name',
@@ -169,18 +171,18 @@
 
   const HEADER = {
     alg: 'Signing algorithm',
-    typ: 'Media type of the token, usually JWT',
-    cty: 'Content type of the payload (JWT means a nested token)',
-    kid: 'Key id: which of the issuer\'s keys signed it',
-    jku: 'URL of the JWK set holding the key',
-    jwk: 'The public key, embedded',
-    x5u: 'URL of the X.509 certificate',
-    x5c: 'X.509 certificate chain',
-    x5t: 'SHA-1 thumbprint of the certificate',
-    'x5t#S256': 'SHA-256 thumbprint of the certificate',
+    typ: 'Token type',
+    cty: 'Payload type',
+    kid: 'Key id',
+    jku: 'Key set URL',
+    jwk: 'Public key',
+    x5u: 'Certificate URL',
+    x5c: 'Certificate chain',
+    x5t: 'Certificate thumbprint, SHA-1',
+    'x5t#S256': 'Certificate thumbprint, SHA-256',
     crit: 'Extensions the receiver must understand',
-    enc: 'Content encryption algorithm (JWE)',
-    zip: 'Compression applied before encryption (JWE)',
+    enc: 'Encryption algorithm',
+    zip: 'Compression',
   };
 
   const ALGS = {
@@ -189,7 +191,7 @@
     PS256: 'RSA-PSS SHA-256', PS384: 'RSA-PSS SHA-384', PS512: 'RSA-PSS SHA-512',
     ES256: 'ECDSA P-256 SHA-256', ES384: 'ECDSA P-384 SHA-384', ES512: 'ECDSA P-521 SHA-512',
     EdDSA: 'Ed25519 / Ed448', ES256K: 'ECDSA secp256k1 SHA-256',
-    none: 'unsigned: anyone can make this token',
+    none: 'unsigned',
   };
 
   const TIMES = ['exp', 'nbf', 'iat', 'auth_time', 'updated_at'];
@@ -323,15 +325,15 @@
   function status(t, now) {
     const p = t.payload;
     const alg = String(t.header.alg || '?');
-    const bits = [alg];
-    if (t.encrypted) return ['warn', alg + ' · encrypted (JWE): only the header can be read without the key'];
-    if (alg.toLowerCase() === 'none') return ['bad', 'alg "none": the token is unsigned and should never be accepted'];
+    const bits = [alg + ', signature not verified'];
+    if (t.encrypted) return ['warn', alg + ' · encrypted, header only'];
+    if (alg.toLowerCase() === 'none') return ['bad', 'unsigned, do not accept'];
 
     if (isTime(p.iat) && isTime(p.exp)) bits.push('lifetime ' + duration(p.exp - p.iat));
     if (isTime(p.nbf) && p.nbf > now) return ['warn', bits.concat('not valid yet, starts ' + relative(p.nbf, now)).join(' · ')];
     if (isTime(p.exp) && p.exp <= now) return ['bad', bits.concat('expired ' + relative(p.exp, now)).join(' · ')];
-    if (isTime(p.exp)) return ['ok', bits.concat('valid, expires ' + relative(p.exp, now)).join(' · ')];
-    return ['warn', bits.concat('no exp claim: never expires').join(' · ')];
+    if (isTime(p.exp)) return ['ok', bits.concat('expires ' + relative(p.exp, now)).join(' · ')];
+    return ['warn', bits.concat('never expires').join(' · ')];
   }
 
   // ─── page ───────────────────────────────────────────────────────────
@@ -349,6 +351,8 @@
   }
 
   function render() {
+    document.getElementById('example').hidden = input.value !== '';
+    document.getElementById('clear').hidden = input.value === '';
     if (!input.value.trim()) {
       result.hidden = true;
       return;
@@ -385,7 +389,7 @@
       '\n\n',
       seg('seg-payload', '// payload\n' + (t.encrypted ? '(encrypted)' : JSON.stringify(t.payload, null, 2))),
       '\n\n',
-      seg('seg-sig', '// ' + (t.encrypted ? 'auth tag' : 'signature') + ', ' + sigBytes + ' bytes, not verified\n' + sig),
+      seg('seg-sig', '// ' + (t.encrypted ? 'auth tag' : 'signature') + ', ' + sigBytes + ' bytes\n' + sig),
     );
     partsPre.parentElement.parentElement.hidden = false;
   }
@@ -416,6 +420,7 @@
       sig,
     ].join('.');
     render();
+    document.getElementById('clear').focus();
   });
 
   document.getElementById('clear').addEventListener('click', function () {
