@@ -6,92 +6,88 @@
 <title>tools</title>
 <link rel="stylesheet" href="/cheatsheet.css">
 <style>
-  .jump { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1rem; }
-  .jump a {
-    padding: 0.2rem 0.6rem;
-    border: 1px solid var(--border);
-    border-radius: 0.35rem;
-    font-family: var(--mono);
-    font-size: 0.8rem;
-  }
+  /* Jump links in a plain row, like the page nav */
+  .jump { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin-top: 0.75rem; font-size: 0.85rem; }
+  .jump a::before { content: '#'; color: var(--border); }
+  .jump a:hover::before { color: var(--accent); }
 
   .tool { scroll-margin-top: 1rem; }
-  .tool h2 a { float: right; color: var(--muted); letter-spacing: 0; text-transform: none; text-decoration: none; font-family: var(--mono); }
+  .tool h2 a { order: 3; margin-left: 0.75rem; color: var(--muted); font-weight: 400; font-size: 0.85rem; text-decoration: none; }
   .tool h2 a:hover { color: var(--accent); }
-  .tool h2 span { color: var(--muted); letter-spacing: 0.1em; text-transform: none; font-size: 0.8rem; margin-left: 0.4rem; }
+  .tool h2 span { margin-left: 0.75rem; color: var(--muted); font-weight: 400; font-size: 0.85rem; }
 
   form.fields { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: flex-end; margin-bottom: 0.6rem; }
-  form.fields label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.75rem; color: var(--muted); }
+  form.fields label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.8rem; color: var(--muted); }
   form.fields label.grow { flex: 1 1 14rem; }
-  form.fields label.check { flex-direction: row; align-items: center; gap: 0.4rem; padding-bottom: 0.6rem; font-size: 0.85rem; }
+  form.fields label.check { flex-direction: row; align-items: center; gap: 0.4rem; padding-bottom: 0.55rem; font-size: 0.85rem; }
 
   input, select {
     background: var(--panel);
     border: 1px solid var(--border);
-    border-radius: 0.45rem;
+    border-radius: 0;
     color: var(--text);
     font: inherit;
-    font-family: var(--mono);
     font-size: 0.9rem;
-    padding: 0.55rem 0.7rem;
+    padding: 0.5rem 0.65rem;
     min-width: 0;
   }
   input[type="checkbox"] { accent-color: var(--accent); width: 1rem; height: 1rem; }
-  input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px #22d3ee22; }
+  input:focus, select:focus { outline: none; border-color: var(--accent); }
   input:disabled, select:disabled { opacity: 0.45; }
   input::-webkit-calendar-picker-indicator { filter: invert(0.8); }
 
   select.zone { width: 100%; }
-  .zone-list { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.75rem; color: var(--muted); flex: 1 1 16rem; }
+  .zone-list { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.8rem; color: var(--muted); flex: 1 1 16rem; }
   .zone-row { display: flex; gap: 0.4rem; }
   .zone-row select { flex: 1; }
   .zone-btn {
-    padding: 0 0.7rem;
+    padding: 0 0.6rem;
     background: transparent;
     color: var(--muted);
     border: 1px solid var(--border);
-    border-radius: 0.45rem;
+    border-radius: 0;
     font: inherit;
     font-size: 0.85rem;
     cursor: pointer;
   }
-  .zone-btn:hover { color: var(--text); border-color: var(--accent); }
-  .zone-btn.add { align-self: flex-start; padding: 0.35rem 0.7rem; font-size: 0.78rem; border-style: dashed; }
+  .zone-btn:hover { color: var(--bad); border-color: var(--bad); }
+  .zone-btn.add { align-self: flex-start; padding: 0.2rem 0; border: 0; font-size: 0.8rem; }
+  .zone-btn.add:hover { color: var(--accent); }
 
   .cron-fields { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.5rem; flex: 1 1 100%; }
   .cron-fields input { width: 100%; text-align: center; }
 
   button.go {
-    padding: 0.6rem 1.1rem;
-    background: var(--accent);
-    color: var(--panel);
-    border: none;
-    border-radius: 0.45rem;
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  button.go:hover { background: #06b6d4; }
-
-  .presets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
-  .presets button {
-    padding: 0.25rem 0.65rem;
+    padding: 0.5rem 0.9rem;
     background: transparent;
-    color: var(--muted);
-    border: 1px solid var(--border);
-    border-radius: 999px;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 0;
     font: inherit;
-    font-size: 0.78rem;
+    font-size: 0.9rem;
     cursor: pointer;
   }
-  .presets button:hover { color: var(--text); border-color: var(--accent); }
+  button.go:hover { background: var(--accent); color: var(--bg); }
 
-  .hint { font-size: 0.78rem; color: var(--muted); margin: 0 0 0.6rem; }
+  .presets { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin-bottom: 0.6rem; }
+  .presets button {
+    padding: 0;
+    background: none;
+    color: var(--muted);
+    border: 0;
+    border-bottom: 1px dotted var(--border);
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .presets button:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .hint { font-size: 0.8rem; color: var(--muted); margin: 0 0 0.6rem; }
   .hint code { font-family: var(--mono); color: var(--text); }
 
   /* Reserve room for each tool's first result so the page doesn't jump as
      the results arrive. --lines is roughly the default output's height. */
-  .out pre { min-height: calc(var(--lines, 3) * 1.55em + 1.6rem); transition: opacity 0.15s; }
+  .out pre { min-height: calc(var(--lines, 3) * 1.55em + 1.2rem); transition: opacity 0.15s; }
   #cidr { --lines: 10; }
   #dns  { --lines: 13; }
   #cron { --lines: 10; }
@@ -99,14 +95,14 @@
   #headers { --lines: 12; }
   #uuid { --lines: 1; }
   .tool.loading .out pre { opacity: 0.5; }
-  .tool.error .out { border-color: #f8717166; }
-  .tool.error .out pre { color: #fca5a5; }
+  .tool.error .out { border-left-color: var(--bad); }
+  .tool.error .out pre { color: var(--bad); }
 
   /* iOS zooms into inputs with text under 16px; the cron boxes need the
      room once the text is that big */
   @media (pointer: coarse) {
     input, select { font-size: 16px; }
-    .jump a { padding: 0.4rem 0.75rem; }
+    .jump a, .presets button { padding: 0.2rem 0; }
   }
   @media (max-width: 600px) {
     .cron-fields { gap: 0.35rem; }
@@ -114,9 +110,11 @@
     form.fields label.grow, .zone-list { flex-basis: 100%; }
   }
 
-  .cmd { margin-top: 0.4rem; background: transparent; border-style: dashed; }
-  .cmd pre { font-size: 0.8rem; color: var(--muted); padding-top: 0.55rem; padding-bottom: 0.55rem; min-height: calc(1.55em + 1.1rem); }
+  /* The same request as a curl line, under the output */
+  .cmd { margin-top: 0.2rem; background: transparent; border-left-color: transparent; }
+  .cmd pre { font-size: 0.8rem; color: var(--muted); padding-top: 0.3rem; padding-bottom: 0.3rem; min-height: calc(1.55em + 0.6rem); }
   .cmd pre::before { content: '$ '; color: var(--accent); }
+  .cmd .copy { background: var(--bg); box-shadow: -0.6rem 0 0.6rem var(--bg); }
 </style>
 </head>
 <body>
@@ -140,10 +138,10 @@
 <section class="tool" id="cidr">
   <h2>cidr <span>subnet calculator</span> <a href="/firewalld#rich-rules">→ firewalld</a></h2>
   <form class="fields">
-    <label class="grow">IP address
+    <label class="grow">ip address
       <input name="ip" value="192.168.1.0" placeholder="10.0.0.0  or  10.0.0.0/22" spellcheck="false" autocomplete="off">
     </label>
-    <label>Prefix
+    <label>prefix
       <select name="prefix"></select>
     </label>
   </form>
@@ -155,10 +153,10 @@
 <section class="tool" id="dns">
   <h2>dns <span>lookup over 1.1.1.1</span></h2>
   <form class="fields">
-    <label class="grow">Hostname or IPv4
+    <label class="grow">hostname or IPv4
       <input name="name" value="example.com" placeholder="example.com" spellcheck="false" autocomplete="off">
     </label>
-    <label>Type
+    <label>type
       <select name="type">
         <option value="">common</option>
         <option>A</option><option>AAAA</option><option>CNAME</option><option>MX</option>
@@ -166,7 +164,7 @@
         <option>CAA</option><option>SRV</option><option>HTTPS</option>
       </select>
     </label>
-    <button class="go" type="submit">Look up</button>
+    <button class="go" type="submit">look up</button>
   </form>
   <div class="code out"><pre></pre></div>
   <div class="code cmd"><pre></pre></div>
@@ -191,7 +189,7 @@
       <label>month <input name="f3" value="*" spellcheck="false" autocomplete="off"></label>
       <label>weekday <input name="f4" value="1-5" spellcheck="false" autocomplete="off"></label>
     </div>
-    <label class="grow">Timezone
+    <label class="grow">timezone
       <select name="tz" class="zone"></select>
     </label>
   </form>
@@ -207,14 +205,14 @@
   <h2>tz <span>convert between timezones</span></h2>
   <form class="fields">
     <label class="check"><input type="checkbox" name="now" checked> now</label>
-    <label>Time
+    <label>time
       <input type="datetime-local" name="when" disabled>
     </label>
-    <label class="grow">From
+    <label class="grow">from
       <select name="from" class="zone"></select>
     </label>
     <div class="zone-list">
-      To
+      to
       <div class="zone-rows"></div>
       <button type="button" class="zone-btn add">+ add zone</button>
     </div>
@@ -237,16 +235,16 @@
 <section class="tool" id="uuid">
   <h2>uuid <span>random identifiers</span></h2>
   <form class="fields">
-    <label>How many
+    <label>how many
       <input type="number" name="count" value="1" min="1" max="100">
     </label>
-    <label>Version
+    <label>version
       <select name="version">
         <option value="4">v4 (random)</option>
         <option value="7">v7 (time-ordered)</option>
       </select>
     </label>
-    <button class="go" type="submit">Generate</button>
+    <button class="go" type="submit">generate</button>
   </form>
   <div class="code out"><pre></pre></div>
   <div class="code cmd"><pre></pre></div>

@@ -18,7 +18,7 @@
     padding: 0.7rem 0.9rem;
     background: var(--panel);
     border: 1px solid var(--border);
-    border-radius: 0.5rem;
+    border-radius: 0;
     color: var(--text);
     font-family: var(--mono);
     font-size: 0.85rem;
@@ -26,7 +26,7 @@
     resize: vertical;
     word-break: break-all;
   }
-  textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px #22d3ee22; }
+  textarea:focus { outline: none; border-color: var(--accent); }
 
   /* Sits in the textarea's corner: "example" while empty, "✕" once filled */
   .token { position: relative; }
@@ -35,40 +35,39 @@
     position: absolute;
     top: 0.5rem;
     right: 0.5rem;
-    padding: 0.25rem 0.65rem;
+    padding: 0.2rem 0.4rem;
     background: var(--panel);
     color: var(--muted);
-    border: 1px solid var(--border);
-    border-radius: 999px;
+    border: 0;
     font: inherit;
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     cursor: pointer;
   }
-  .token button:hover { color: var(--text); border-color: var(--accent); }
+  .token button::before { content: '['; }
+  .token button::after { content: ']'; }
+  .token button:hover { color: var(--accent); }
 
   .status {
     margin-top: 1.25rem;
-    padding: 0.7rem 0.9rem;
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
-    font-family: var(--mono);
+    padding: 0.3rem 0.9rem;
+    border-left: 2px solid var(--border);
     font-size: 0.9rem;
   }
   .status.warn::before { content: '⚠\FE0E  '; }
   .status.bad::before  { content: '✕ '; }
-  .status.ok   { border-color: #4ade8066; color: #86efac; }
-  .status.warn { border-color: #fbbf2466; color: #fcd34d; }
-  .status.bad  { border-color: #f8717166; color: #fca5a5; }
+  .status.ok   { border-color: var(--ok); color: var(--ok); }
+  .status.warn { border-color: var(--warn); color: var(--warn); }
+  .status.bad  { border-color: var(--bad); color: var(--bad); }
 
   table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
   th, td { text-align: left; vertical-align: top; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--border); }
-  th { color: var(--muted); font-weight: 400; font-size: 0.75rem; }
+  th { color: var(--muted); font-weight: 400; font-size: 0.8rem; }
   td:first-child { font-family: var(--mono); color: var(--accent); white-space: nowrap; }
   td.value { font-family: var(--mono); overflow-wrap: anywhere; }
   td.value .sub { display: block; color: var(--muted); font-size: 0.78rem; }
   td.what { color: var(--muted); }
-  td.value.bad { color: #fca5a5; }
-  td.value.warn { color: #fcd34d; }
+  td.value.bad { color: var(--bad); }
+  td.value.warn { color: var(--warn); }
 
   /* Phones: meaning goes under the value instead of in its own column */
   @media (max-width: 600px) {
@@ -77,8 +76,8 @@
   }
   .what-sm { display: none; }
 
-  .seg-header  { color: #fb7185; }
-  .seg-payload { color: #c084fc; }
+  .seg-header  { color: var(--bad); }
+  .seg-payload { color: var(--ok); }
   .seg-sig     { color: var(--accent); }
   #parts pre { white-space: pre-wrap; word-break: break-all; }
 
@@ -111,17 +110,17 @@
   <div class="status" id="status"></div>
 
   <section id="payload-claims">
-    <h2>Payload</h2>
+    <h2>payload</h2>
     <table><thead><tr><th>claim</th><th>value</th><th class="what">meaning</th></tr></thead><tbody></tbody></table>
   </section>
 
   <section id="header-claims">
-    <h2>Header</h2>
+    <h2>header</h2>
     <table><thead><tr><th>field</th><th>value</th><th class="what">meaning</th></tr></thead><tbody></tbody></table>
   </section>
 
   <section>
-    <h2>Raw</h2>
+    <h2>raw</h2>
     <div id="parts" class="code"><pre></pre></div>
   </section>
 </div>

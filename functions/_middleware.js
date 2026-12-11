@@ -125,8 +125,18 @@ const navLinks = (here) => SHEETS.concat(EXTRA).map((name) => {
     return `<a href="/${name}"${cls}>${name}</a>`;
 }).join("");
 
-const withNav = (res, here) => new HTMLRewriter()
+// The commit this deploy was built from, at the foot of the page. Cloudflare
+// Pages sets CF_PAGES_COMMIT_SHA; under `wrangler pages dev` there is none.
+const buildFooter = (sha) => {
+    const commit = sha
+        ? `<a href="https://github.com/Macckster/website/commit/${sha}">${sha.slice(0, 7)}</a>`
+        : "local";
+    return `<footer class="build">built from ${commit}</footer>`;
+};
+
+const withNav = (res, here, sha) => new HTMLRewriter()
     .on("nav.sheets", { element: (el) => el.setInnerContent(navLinks(here), { html: true }) })
+    .on("main", { element: (el) => el.append(buildFooter(sha), { html: true }) })
     .transform(res);
 
 const plain = (body) => new Response(body, {
@@ -136,7 +146,7 @@ const plain = (body) => new Response(body, {
     },
 });
 
-export async function onRequest({ request, next }) {
+export async function onRequest({ request, next, env }) {
     const url = new URL(request.url);
     const terminal = TERMINAL_UA.test(request.headers.get("user-agent") || "");
     const wantsText = terminal || url.searchParams.has("tty");
@@ -155,7 +165,7 @@ export async function onRequest({ request, next }) {
         const res = await next();
         if (!res.ok) return res;
         if (wantsText && SHEETS.includes(name)) return plain(cheatsheetToText(await res.text()));
-        return withNav(res, name);
+        return withNav(res, name, env.CF_PAGES_COMMIT_SHA);
     }
 
     return next();
