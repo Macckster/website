@@ -9,38 +9,33 @@
   /* Command builder */
   .builder {
     margin-top: 1.25rem;
-    padding: 0.4rem 0.9rem;
+    padding: 0.3rem 0.9rem;
     border: 1px solid var(--border);
-    border-radius: 0.6rem;
-    background: #22d3ee08;
   }
   .builder[open] { padding-bottom: 0.9rem; }
   .builder summary {
-    padding: 0.4rem 0;
+    padding: 0.3rem 0;
     cursor: pointer;
-    font-size: 0.75rem;
-    letter-spacing: 0.25em;
-    text-transform: uppercase;
+    font-weight: 600;
     color: var(--accent);
   }
 
   .builder form { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: flex-end; margin: 0.5rem 0 0.75rem; }
-  .builder label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.75rem; color: var(--muted); }
+  .builder label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.8rem; color: var(--muted); }
   .builder label.grow { flex: 1 1 14rem; }
   .builder .pair { display: flex; gap: 0.35rem; }
   .builder input, .builder select {
     background: var(--panel);
     border: 1px solid var(--border);
-    border-radius: 0.45rem;
+    border-radius: 0;
     color: var(--text);
     font: inherit;
-    font-family: var(--mono);
     font-size: 0.9rem;
-    padding: 0.55rem 0.7rem;
+    padding: 0.5rem 0.65rem;
     min-width: 0;
   }
-  .builder input:focus, .builder select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px #22d3ee22; }
-  .builder input.bad { border-color: #f87171aa; }
+  .builder input:focus, .builder select:focus { outline: none; border-color: var(--accent); }
+  .builder input.bad { border-color: var(--bad); }
   .builder input[name="time"] { width: 5rem; }
 
   /* Text box with a list of suggestions */
@@ -59,17 +54,15 @@
     list-style: none;
     background: var(--panel);
     border: 1px solid var(--accent);
-    border-radius: 0.45rem;
     color: var(--text);
-    font-family: var(--mono);
     font-size: 0.85rem;
   }
-  .combo li { padding: 0.35rem 0.5rem; border-radius: 0.3rem; white-space: nowrap; cursor: pointer; }
-  .combo li:hover, .combo li.active { background: #22d3ee30; }
+  .combo li { padding: 0.3rem 0.5rem; white-space: nowrap; cursor: pointer; }
+  .combo li:hover, .combo li.active { background: var(--accent); color: var(--bg); }
 
   .builder .hint { margin: 0.4rem 0 0; font-size: 0.8rem; color: var(--muted); }
-  .builder .code.error { border-color: #f8717166; }
-  .builder .code.error pre { color: #fca5a5; white-space: pre-wrap; }
+  .builder .code.error { border-left-color: var(--bad); }
+  .builder .code.error pre { color: var(--bad); white-space: pre-wrap; }
   .builder .code.error .copy { display: none; }
   .builder h3 { margin: 0.8rem 0 0.35rem; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
 
@@ -91,7 +84,7 @@
 </header>
 
 <details class="builder" id="builder" open>
-  <summary>Command builder</summary>
+  <summary>command builder</summary>
   <form autocomplete="off">
     <label class="grow">what
       <select name="action">
@@ -172,7 +165,7 @@
   <div class="code"><pre id="b-run"></pre></div>
   <p class="hint" id="b-local-hint" hidden>Connections from this machine itself aren't forwarded.</p>
   <div id="b-undo-block">
-    <h3>Undo</h3>
+    <h3>undo</h3>
     <div class="code"><pre id="b-undo"></pre></div>
   </div>
 </details>
@@ -183,7 +176,7 @@
 </div>
 
 <section>
-  <h2>Basics</h2>
+  <h2>basics</h2>
 
   <div class="card">
     <h3>Status &amp; service control</h3>
@@ -208,7 +201,7 @@ sudo firewall-cmd --reload</pre></div>
 </section>
 
 <section>
-  <h2>Inspect</h2>
+  <h2>inspect</h2>
 
   <div class="card">
     <h3>Everything in the active zones</h3>
@@ -236,7 +229,7 @@ sudo firewall-cmd --info-service=ssh</pre></div>
 </section>
 
 <section>
-  <h2>Zones</h2>
+  <h2>zones</h2>
 
   <div class="card">
     <h3>Default zone</h3>
@@ -270,7 +263,7 @@ sudo firewall-cmd --reload</pre></div>
 </section>
 
 <section>
-  <h2>Services &amp; ports</h2>
+  <h2>services &amp; ports</h2>
 
   <div class="card">
     <h3>Open a service</h3>
@@ -314,7 +307,7 @@ sudo firewall-cmd --permanent --add-service=myapp</pre></div>
 </section>
 
 <section>
-  <h2>Rich rules</h2>
+  <h2>rich rules</h2>
 
   <div class="card">
     <h3>Allow a port from one IP only</h3>
@@ -393,7 +386,7 @@ sudo firewall-cmd --reload</pre></div>
 </section>
 
 <section>
-  <h2>Emergency &amp; debugging</h2>
+  <h2>emergency &amp; debugging</h2>
 
   <div class="card">
     <h3>Panic mode (drop ALL traffic)</h3>

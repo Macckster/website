@@ -6,63 +6,57 @@
 <title>motorsport</title>
 <link rel="stylesheet" href="/cheatsheet.css">
 <style>
-  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 1rem 0 0; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; margin: 0.75rem 0 0; }
   .actions a, .actions button {
-    padding: 0.25rem 0.65rem;
-    background: transparent;
+    padding: 0;
+    background: none;
     color: var(--muted);
-    border: 1px solid var(--border);
-    border-radius: 999px;
+    border: 0;
+    border-bottom: 1px dotted var(--border);
     font: inherit;
-    font-size: 0.78rem;
+    font-size: 0.85rem;
     text-decoration: none;
     cursor: pointer;
   }
-  .actions a:hover, .actions button:hover { color: var(--text); border-color: var(--accent); }
-  .actions .updated { font-size: 0.78rem; color: var(--muted); margin-left: auto; }
-  .actions .updated.stale { color: #fcd34d; }
+  .actions a:hover, .actions button:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .actions .updated { font-size: 0.8rem; color: var(--muted); margin-left: auto; }
+  .actions .updated.stale { color: var(--warn); }
 
   .status {
     margin-top: 1.25rem;
-    padding: 0.7rem 0.9rem;
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
-    font-family: var(--mono);
+    padding: 0.3rem 0.9rem;
+    border-left: 2px solid var(--border);
     font-size: 0.9rem;
   }
-  .status.ok   { border-color: #4ade8066; color: #86efac; }
-  .status.live { border-color: #f8717166; color: #fca5a5; }
-  .status.bad  { border-color: #f8717166; color: #fca5a5; }
+  .status.ok   { border-color: var(--ok); color: var(--ok); }
+  .status.live { border-color: var(--bad); color: var(--bad); }
+  .status.bad  { border-color: var(--bad); color: var(--bad); }
   .status .when { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 0.2rem; }
 
   .weekend { margin-bottom: 1rem; }
   .weekend h3 { margin: 0 0 0.35rem; font-size: 0.95rem; font-weight: 600; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
   .weekend h3 .dates { margin-left: auto; font-weight: 400; font-size: 0.8rem; color: var(--muted); font-family: var(--mono); }
   .badge {
-    padding: 0 0.45rem;
-    border: 1px solid;
-    border-radius: 999px;
-    font-family: var(--mono);
-    font-size: 0.7rem;
-    font-weight: 400;
+    padding: 0 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--bg);
   }
-  .badge.F1     { color: #fb7185; border-color: #fb718566; }
-  .badge.MotoGP { color: #c084fc; border-color: #c084fc66; }
+  .badge.F1     { background: var(--bad); }
+  .badge.MotoGP { background: var(--text); }
   .circuit { margin: 0 0 0.4rem; font-size: 0.85rem; color: var(--muted); }
 
   .sessions {
     background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
-    font-family: var(--mono);
+    border-left: 2px solid var(--border);
     font-size: 0.875rem;
   }
-  .sessions div { display: flex; gap: 1rem; padding: 0.4rem 0.9rem; border-top: 1px solid var(--border); }
-  .sessions div:first-child { border-top: 0; }
+  .sessions div { display: flex; gap: 1rem; padding: 0.3rem 0.9rem; }
   .sessions .label { width: 7rem; color: var(--accent); }
   .sessions .time { color: var(--text); }
   .sessions div.done { opacity: 0.45; }
-  .sessions div.next { background: #22d3ee14; }
+  .sessions div.next { color: var(--bg); background: var(--accent); }
+  .sessions div.next .label, .sessions div.next .time { color: inherit; }
 
   #past-toggle { margin-top: 1.5rem; }
   #past h2 { color: var(--muted); }
@@ -86,7 +80,7 @@
 <div class="status" id="status">loading…</div>
 
 <section id="upcoming" hidden>
-  <h2>Upcoming</h2>
+  <h2>upcoming</h2>
   <div class="list"></div>
 </section>
 
@@ -95,7 +89,7 @@
 </div>
 
 <section id="past" hidden>
-  <h2>Past</h2>
+  <h2>past</h2>
   <div class="list"></div>
 </section>
 
