@@ -191,3 +191,8 @@ header p, .note, .hint { overflow-wrap: anywhere; }
 
 [hidden] { display: none !important; }
 #empty { color: var(--muted); text-align: center; margin-top: 2rem; }
+
+/* "built from 1a2b3c4", added by functions/_middleware.js */
+footer.build { margin-top: 3rem; padding-top: 0.75rem; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--muted); }
+footer.build a { color: var(--muted); }
+footer.build a:hover { color: var(--accent); }
