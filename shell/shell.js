@@ -610,6 +610,14 @@ document.addEventListener('click', (e) => {
   if (!form.hidden) input.focus({ preventScroll: true });
 });
 
+document.addEventListener('paste', (e) => {
+  if (form.hidden || e.target === input) return;
+
+  e.preventDefault();
+  input.focus({ preventScroll: true });
+  input.setRangeText(e.clipboardData.getData('text').replace(/\s+/g, ' ').trim(), input.selectionStart, input.selectionEnd, 'end');
+});
+
 document.addEventListener('dblclick', (e) => {
   if (e.target.closest('.line, pre, a, form, .flying-rocket')) return;
   window.getSelection().removeAllRanges();

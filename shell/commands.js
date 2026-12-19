@@ -496,7 +496,7 @@ async function authenticate(ctx, question) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     const answer = await ctx.sh.ask(question, { secret: true });
 
-    if (answer === PASSWORD) {
+    if (answer.trim() === PASSWORD) {
       ctx.sh.sudoUntil = Date.now() + 5 * 60 * 1000;
       return true;
     }
@@ -534,7 +534,7 @@ export async function su(ctx) {
   if (ctx.user !== 'root') {
     const answer = await ctx.sh.ask('Password: ', { secret: true });
 
-    if (answer !== PASSWORD) {
+    if (answer.trim() !== PASSWORD) {
       await sleep(1500, ctx.signal);
       ctx.print('su: Authentication failure', 'err');
       return;
