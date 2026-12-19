@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>grub rescue</title>
+<!-- Served for every page after rm -rf / (see functions/_middleware.js) -->
+<style>
+  html, body { margin: 0; min-height: 100vh; background: #000; color: #aaa; }
+  body { padding: 1rem; font: 15px/1.45 monospace; }
+  pre { margin: 0; white-space: pre-wrap; font: inherit; }
+  form { display: flex; }
+  input { flex: 1; min-width: 0; padding: 0; background: transparent; border: 0; outline: none; color: #aaa; caret-color: #aaa; font: inherit; }
+  @media (pointer: coarse) { input { font-size: 16px; } }
+</style>
+</head>
+<body>
+
+<pre id="out">GRUB loading.
+Welcome to GRUB!
+
+error: file '/boot/vmlinuz-6.12.0-deepspace' not found.
+error: no such partition.
+Entering rescue mode...
+</pre>
+<form id="line"><label for="cmd">grub rescue&gt; </label><input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus></form>
+
+<script>
+  const out = document.getElementById('out');
+  const form = document.getElementById('line');
+  const input = document.getElementById('cmd');
+
+  const HELP = `Possible commands are:
+
+ help  insmod  ls  reboot  reinstall  set  unset`;
+
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  function say(text) {
+    out.textContent += text + '\n';
+    window.scrollTo(0, document.body.scrollHeight);
+  }
+
+  async function reinstall() {
+    form.hidden = true;
+    say('reinstalling the universe from /dev/backup');
+
+    for (let percent = 0; percent <= 100; percent += 4) {
+      const filled = percent / 4;
+      say(`[${'#'.repeat(filled)}${'.'.repeat(25 - filled)}] ${percent}%`);
+      await sleep(60);
+    }
+
+    say('done. rebooting...');
+    document.cookie = 'deepspace=; path=/; max-age=0; samesite=lax';
+    sessionStorage.setItem('deepspace:restored', '1');
+    await sleep(800);
+    window.location.href = '/';
+  }
+
+  function run(line) {
+    const [command, ...args] = line.trim().split(/\s+/);
+
+    if (command === '') return;
+    if (command === 'help') return say(HELP);
+    if (command === 'ls' && args.length === 0) return say('(hd0) (hd0,msdos1) (backup)');
+    if (command === 'ls' && args[0] === '(backup)') return say('Partition backup: Filesystem type ext4 - Label `universe\'. Try \'reinstall\'.');
+    if (command === 'ls') return say('error: unknown filesystem.');
+    if (command === 'set') return say('prefix=(hd0,msdos1)/boot/grub\nroot=hd0,msdos1');
+    if (command === 'insmod') return say(`error: file '/boot/grub/i386-pc/${args[0] || ''}.mod' not found.`);
+    if (command === 'unset') return;
+    if (command === 'reboot') return window.location.reload();
+    if (command === 'reinstall') return reinstall();
+
+    say(`error: unknown command \`${command}'.`);
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    say(`grub rescue> ${input.value}`);
+    run(input.value);
+    input.value = '';
+  });
+
+  document.addEventListener('click', () => input.focus());
+</script>
+
+</body>
+</html>
