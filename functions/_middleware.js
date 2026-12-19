@@ -60,8 +60,8 @@ const page = (host) => String.raw`
    --- links ----------------------------------------------------------
    github       https://github.com/Macckster
    --- notes ----------------------------------------------------------
-   The browser version has things hidden in it. Start with the
-   Konami code, then try typing at it.
+   The browser version is a shell, with things hidden in it. Start
+   with the Konami code, then look around.
 
    $ curl -L ${host}/ip
 
@@ -146,15 +146,37 @@ const plain = (body) => new Response(body, {
     },
 });
 
+// Set by rm -rf / in the home page shell; rescue.html's `reinstall` clears it.
+const destroyed = (request) => (request.headers.get("cookie") || "").split(/;\s*/).includes("deepspace=void");
+
+async function rescue(request, env) {
+    const res = await env.ASSETS.fetch(new URL("/rescue", request.url));
+    const headers = new Headers(res.headers);
+    headers.set("cache-control", "no-store");
+
+    return new Response(res.body, { status: res.status, headers });
+}
+
 export async function onRequest({ request, next, env }) {
     const url = new URL(request.url);
     const terminal = TERMINAL_UA.test(request.headers.get("user-agent") || "");
     const wantsText = terminal || url.searchParams.has("tty");
 
     const name = url.pathname.replace(/^\/|\/$/g, "");
+    const isPage = url.pathname === "/" || SHEETS.includes(name) || EXTRA.includes(name);
 
     if (url.pathname === "/" && wantsText) {
         return plain(page(url.host));
+    }
+
+    if (isPage && destroyed(request)) {
+        return rescue(request, env);
+    }
+
+    if (url.pathname === "/") {
+        const res = await next();
+        if (!res.ok) return res;
+        return withNav(res, "", env.CF_PAGES_COMMIT_SHA);
     }
 
     if (name === "jwt" && wantsText) {

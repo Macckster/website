@@ -3,33 +3,72 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
-<title>Deep Space</title>
-<link rel="stylesheet" href="style.css">
+<title>guest@deepspace: ~</title>
+<link rel="stylesheet" href="/cheatsheet.css">
+<link rel="stylesheet" href="/home.css">
 </head>
 <body>
 
 <canvas id="star-canvas"></canvas>
-
-<div class="container" id="scene">
-  <img id="rocket" src="rocket.png" alt="Rocket" onclick="spin()">
-  <h1 id="headline">∞</h1>
-  <p id="tagline">somewhere in the universe</p>
-  <button>Engage Warp Drive</button>
-</div>
-
-<!-- Custom context menu -->
-<div id="ctx-menu">
-  <div onclick="ctxEject()">⏏ Eject Pilot</div>
-  <div onclick="ctxRefuel()">⛽ Refuel</div>
-  <div onclick="document.getElementById('ctx-menu').classList.remove('open')">✕ Cancel</div>
-</div>
-
 <canvas id="meteor-canvas"></canvas>
 
-<div id="hyperspace-overlay">
+<main id="term">
+  <div id="banner">
+<pre id="banner-rocket" title="click me">       !
+       ^
+      / \
+     /___\
+    |=   =|
+    |     |
+    |  ∞  |
+    |     |
+    |     |
+   /|##!##|\
+  / |##!##| \
+ /  |##!##|  \
+|  / ^ | ^ \  |
+| /  ( | )  \ |
+|/   ( | )   \|
+    ((   ))
+   ((  :  ))
+   ((  :  ))
+    ((   ))
+     (( ))
+      ( )
+       .
+       .</pre>
+<pre id="banner-title">D E E P   S P A C E</pre>
+<p id="banner-tagline">somewhere in the universe</p>
+  </div>
+
+  <!-- No-JS fallback -->
+  <div id="fallback">
+    <p>pages:</p>
+    <nav class="sheets"></nav>
+  </div>
+
+  <div id="output" aria-live="polite"></div>
+
+  <form id="prompt-line" hidden>
+    <label for="cmd" id="ps1">guest@deepspace:~$ </label>
+    <input id="cmd" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+  </form>
+</main>
+
+<div id="ctx-menu" hidden>
+  <div data-action="eject">eject pilot</div>
+  <div data-action="refuel">refuel</div>
+  <div>cancel</div>
+</div>
+
+<div id="rage-overlay"></div>
+
+<div id="warp-destination" hidden>
+  <span class="warp-label">warping to</span>
+  <span class="warp-name"></span>
+</div>
+
+<div id="hyperspace-overlay" hidden>
   <canvas id="hyperspace-canvas"></canvas>
   <div id="hyperspace-text">
     <span class="hs-title">HYPERSPACE</span>
@@ -37,7 +76,7 @@
   </div>
 </div>
 
-<script src="script.js"></script>
+<script type="module" src="/shell/shell.js"></script>
 
 </body>
 </html>
